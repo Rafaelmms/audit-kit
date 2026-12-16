@@ -26,7 +26,7 @@ npx --yes github:Rafaelmms/audit-kit install --scope project --skills security-a
 npx --yes github:Rafaelmms/audit-kit install --scope project --dry-run --yes
 
 # Fixar uma tag específica via npx (evita cache antigo)
-npx --yes github:Rafaelmms/audit-kit#v0.1.5 install --scope global --yes
+npx --yes github:Rafaelmms/audit-kit#v0.1.6 install --scope global --yes
 ```
 
 ### Instalação global opcional do CLI (`audit-kit` direto no PATH)

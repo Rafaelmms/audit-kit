@@ -1,6 +1,6 @@
 {
   "name": "audit-kit",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Auditoria técnica 360° instalável via npx — skills, personas, dashboard interativo, Board Kanban e OpenSpec",
   "private": false,
   "license": "MIT",
