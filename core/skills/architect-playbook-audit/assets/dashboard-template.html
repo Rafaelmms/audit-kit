@@ -1,0 +1,2125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Architect Playbook Audit Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #eef2f1;
+      --paper: #fffefa;
+      --panel: #ffffff;
+      --ink: #171512;
+      --ink-2: #25211d;
+      --muted: #626a66;
+      --quiet: #87918c;
+      --line: #cfd8d4;
+      --line-strong: #9fabaa;
+      --red: #b4232a;
+      --red-soft: #f9d7d9;
+      --amber: #bd6f16;
+      --amber-soft: #f8e0bd;
+      --blue: #2f6f9f;
+      --blue-soft: #d7e8f4;
+      --green: #1f7a52;
+      --green-soft: #d8efe3;
+      --violet: #70558f;
+      --violet-soft: #eadff2;
+      --slate: #59656f;
+      --slate-soft: #e4e9ec;
+      --shadow: 0 18px 44px rgba(34, 31, 27, 0.12);
+      --shadow-tight: 0 10px 22px rgba(34, 31, 27, 0.10);
+      --radius: 8px;
+      --font-body: "Aptos", "Segoe UI Variable", "Segoe UI", "Trebuchet MS", sans-serif;
+      --font-display: "Bahnschrift", "Aptos Display", "Segoe UI Variable", "Segoe UI", sans-serif;
+      --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background:
+        linear-gradient(90deg, rgba(23, 21, 18, 0.045) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(23, 21, 18, 0.04) 1px, transparent 1px),
+        var(--canvas);
+      background-size: 34px 34px;
+      color: var(--ink);
+      font: 14px/1.5 var(--font-body);
+      letter-spacing: 0;
+      text-rendering: geometricPrecision;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 30;
+      height: 5px;
+      background: linear-gradient(90deg, var(--red), var(--amber) 34%, var(--blue) 67%, var(--green));
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    code,
+    pre {
+      font-family: var(--font-mono);
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .wrap {
+      width: min(1480px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(23, 21, 18, 0.94);
+      color: #fffefa;
+      border-bottom: 1px solid rgba(255, 254, 250, 0.16);
+      backdrop-filter: blur(14px);
+    }
+
+    .topbar-inner {
+      width: min(1480px, calc(100% - 40px));
+      min-height: 58px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font: 700 14px/1 var(--font-display);
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 3px;
+      padding: 4px;
+      border: 1px solid rgba(255, 254, 250, 0.28);
+      border-radius: 7px;
+      background: rgba(255, 254, 250, 0.08);
+      flex: 0 0 auto;
+    }
+
+    .brand-mark span {
+      border-radius: 2px;
+      background: var(--paper);
+    }
+
+    .brand-mark span:nth-child(2) {
+      background: var(--amber);
+    }
+
+    .brand-mark span:nth-child(3) {
+      background: var(--blue);
+    }
+
+    .brand-mark span:nth-child(4) {
+      background: var(--green);
+    }
+
+    .top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      color: rgba(255, 254, 250, 0.72);
+      font-size: 12px;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+
+    .top-meta span {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 10px;
+      border: 1px solid rgba(255, 254, 250, 0.16);
+      border-radius: 999px;
+      background: rgba(255, 254, 250, 0.08);
+    }
+
+    .mission {
+      position: relative;
+      overflow: hidden;
+      padding: 42px 0 30px;
+      background:
+        linear-gradient(90deg, rgba(255, 254, 250, 0.08) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(255, 254, 250, 0.07) 1px, transparent 1px),
+        var(--ink);
+      background-size: 42px 42px;
+      color: var(--paper);
+      border-bottom: 1px solid rgba(23, 21, 18, 0.20);
+    }
+
+    .mission::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 8px;
+      background: repeating-linear-gradient(90deg, var(--red) 0 70px, var(--amber) 70px 140px, var(--blue) 140px 210px, var(--green) 210px 280px);
+      opacity: 0.9;
+    }
+
+    .mission-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr) minmax(260px, 0.62fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .mission-copy,
+    .decision-board,
+    .posture-panel {
+      min-width: 0;
+    }
+
+    .mission-copy {
+      padding: 10px 0;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      color: #d6c8a8;
+      font: 700 12px/1.2 var(--font-display);
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      overflow-wrap: anywhere;
+    }
+
+    h1 {
+      max-width: 820px;
+      margin: 0;
+      color: var(--paper);
+      font: 700 42px/1.02 var(--font-display);
+    }
+
+    .hero-copy {
+      max-width: 820px;
+      margin: 18px 0 0;
+      color: rgba(255, 254, 250, 0.76);
+      font-size: 16px;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+      gap: 7px;
+      padding: 0 11px;
+      border: 1px solid rgba(255, 254, 250, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 254, 250, 0.08);
+      color: rgba(255, 254, 250, 0.78);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .meta-pill strong {
+      color: var(--paper);
+      font-weight: 700;
+    }
+
+    .decision-board,
+    .posture-panel {
+      border: 1px solid rgba(255, 254, 250, 0.18);
+      border-radius: var(--radius);
+      background: rgba(255, 254, 250, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 254, 250, 0.10);
+    }
+
+    .decision-board {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 18px;
+    }
+
+    .decision-label,
+    .posture-label,
+    .small-label {
+      color: #d6c8a8;
+      font: 700 11px/1.2 var(--font-display);
+      text-transform: uppercase;
+    }
+
+    .decision-line {
+      margin: 8px 0 0;
+      color: var(--paper);
+      font-size: 18px;
+      line-height: 1.35;
+    }
+
+    .signal-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .signal {
+      min-width: 0;
+      min-height: 78px;
+      padding: 12px;
+      border: 1px solid rgba(255, 254, 250, 0.16);
+      border-radius: 7px;
+      background: rgba(255, 254, 250, 0.07);
+    }
+
+    .signal strong {
+      display: block;
+      color: var(--paper);
+      font: 700 26px/1 var(--font-display);
+    }
+
+    .signal span {
+      display: block;
+      margin-top: 8px;
+      color: rgba(255, 254, 250, 0.66);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .posture-panel {
+      padding: 18px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .posture-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 128px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .posture-value {
+      margin-top: 7px;
+      color: var(--paper);
+      font: 700 30px/1 var(--font-display);
+    }
+
+    .posture-note {
+      margin: 10px 0 0;
+      color: rgba(255, 254, 250, 0.72);
+    }
+
+    .score-ring {
+      position: relative;
+      width: 128px;
+      height: 128px;
+      display: grid;
+      place-items: center;
+    }
+
+    .score-ring svg {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-90deg);
+    }
+
+    .score-number {
+      color: var(--paper);
+      font: 700 28px/1 var(--font-display);
+      text-align: center;
+    }
+
+    .score-caption {
+      margin-top: 5px;
+      color: rgba(255, 254, 250, 0.62);
+      font-size: 11px;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .status-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .strip-item {
+      min-width: 0;
+      min-height: 54px;
+      padding: 9px;
+      border-radius: 7px;
+      background: rgba(255, 254, 250, 0.08);
+      border: 1px solid rgba(255, 254, 250, 0.14);
+    }
+
+    .strip-item strong {
+      display: block;
+      color: var(--paper);
+      font: 700 18px/1 var(--font-display);
+    }
+
+    .strip-item span {
+      display: block;
+      margin-top: 7px;
+      color: rgba(255, 254, 250, 0.62);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .section-shell {
+      padding: 24px 0 44px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: -6px;
+    }
+
+    .metric-card {
+      position: relative;
+      min-height: 130px;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--accent, var(--ink));
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow-tight);
+    }
+
+    .metric-card::after {
+      content: "";
+      position: absolute;
+      inset: 12px 12px auto auto;
+      width: 22px;
+      height: 22px;
+      border: 1px solid color-mix(in srgb, var(--accent, var(--ink)) 42%, transparent);
+      background:
+        linear-gradient(90deg, transparent 9px, color-mix(in srgb, var(--accent, var(--ink)) 35%, transparent) 9px 11px, transparent 11px),
+        linear-gradient(180deg, transparent 9px, color-mix(in srgb, var(--accent, var(--ink)) 35%, transparent) 9px 11px, transparent 11px);
+      border-radius: 5px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font: 700 11px/1.2 var(--font-display);
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      margin-top: 16px;
+      color: var(--ink);
+      font: 700 38px/0.9 var(--font-display);
+    }
+
+    .metric-note {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .command-grid,
+    .planning-grid,
+    .workbench {
+      display: grid;
+      gap: 14px;
+      margin-top: 14px;
+      align-items: start;
+    }
+
+    .command-grid {
+      grid-template-columns: minmax(0, 0.92fr) minmax(420px, 1.08fr);
+    }
+
+    .planning-grid {
+      grid-template-columns: minmax(420px, 0.86fr) minmax(0, 1.14fr);
+    }
+
+    .workbench {
+      grid-template-columns: minmax(0, 1fr) 360px;
+    }
+
+    .panel {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow-tight);
+    }
+
+    .panel.flush {
+      box-shadow: var(--shadow);
+    }
+
+    .section-spaced {
+      margin-top: 14px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 70px;
+      padding: 17px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(90deg, rgba(23, 21, 18, 0.035) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(23, 21, 18, 0.03) 1px, transparent 1px),
+        rgba(255, 254, 250, 0.72);
+      background-size: 18px 18px;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .section-title h2 {
+      margin: 0;
+      color: var(--ink);
+      font: 700 19px/1.1 var(--font-display);
+    }
+
+    .section-title p {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .panel-kicker {
+      flex: 0 0 auto;
+      align-self: flex-start;
+      padding: 5px 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: var(--paper);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .executive-summary {
+      display: grid;
+      gap: 10px;
+      padding: 18px 18px 0;
+    }
+
+    .summary-line {
+      margin: 0;
+      padding-left: 13px;
+      border-left: 3px solid var(--ink);
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    .decision-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding: 18px;
+    }
+
+    .brief-item {
+      min-height: 126px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--paper);
+    }
+
+    .brief-item h3,
+    .driver-card h3,
+    .timeline-item h3,
+    .audit-card h3 {
+      margin: 0;
+      color: var(--ink);
+      font: 700 15px/1.25 var(--font-display);
+    }
+
+    .brief-item p,
+    .driver-card p,
+    .timeline-item p,
+    .audit-card p {
+      margin: 9px 0 0;
+      color: var(--muted);
+    }
+
+    .driver-list,
+    .side-list,
+    .snapshot-list,
+    .timeline-list,
+    .heatmap {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .driver-list {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .driver-card {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 14px;
+      min-height: 132px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+    }
+
+    .driver-score {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      min-height: 100px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--paper);
+    }
+
+    .driver-score strong {
+      color: var(--ink);
+      font: 700 28px/1 var(--font-display);
+    }
+
+    .driver-score span {
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .driver-meta,
+    .audit-meta-line,
+    .finding-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .chip,
+    .status-badge,
+    .severity-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      max-width: 100%;
+      padding: 0 8px;
+      border-radius: 999px;
+      font: 700 11px/1 var(--font-display);
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      color: var(--muted);
+      background: var(--paper);
+    }
+
+    .meter {
+      overflow: hidden;
+      height: 8px;
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--slate-soft);
+    }
+
+    .meter span {
+      display: block;
+      height: 100%;
+      width: var(--pct, 0%);
+      background: var(--meter-color, var(--amber));
+    }
+
+    .heatmap {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .heatmap-item {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr) 92px;
+      gap: 12px;
+      align-items: center;
+      min-height: 74px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+    }
+
+    .heatmap-name {
+      min-width: 0;
+      font: 700 15px/1.2 var(--font-display);
+      color: var(--ink);
+    }
+
+    .heatmap-name span {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      font: 400 12px/1.2 var(--font-body);
+    }
+
+    .heatmap-score {
+      text-align: right;
+    }
+
+    .heatmap-score strong {
+      display: block;
+      color: var(--ink);
+      font: 700 22px/1 var(--font-display);
+    }
+
+    .heatmap-score span {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .timeline-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .timeline-item {
+      min-height: 244px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--rail, var(--amber));
+      border-radius: 7px;
+      background: var(--paper);
+    }
+
+    .timeline-item .horizon {
+      display: inline-flex;
+      margin-bottom: 12px;
+      color: var(--muted);
+      font: 700 11px/1.2 var(--font-display);
+      text-transform: uppercase;
+    }
+
+    .timeline-item ul {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+    }
+
+    .timeline-item li + li {
+      margin-top: 7px;
+    }
+
+    .status-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 18px 0;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 26px;
+      padding: 0 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend-dot,
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 99px;
+      background: var(--legend-color, var(--muted));
+      flex: 0 0 auto;
+    }
+
+    .audit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(238px, 1fr));
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .audit-card {
+      min-height: 210px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--rail, var(--slate));
+      border-radius: 7px;
+      background: var(--panel);
+      transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .audit-card:hover,
+    .audit-card:focus-visible {
+      transform: translateY(-2px);
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow-tight);
+      outline: none;
+    }
+
+    .audit-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .audit-source {
+      margin-top: 10px;
+      color: var(--quiet);
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+
+    .stack-bar {
+      overflow: hidden;
+      display: flex;
+      height: 10px;
+      margin-top: 13px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--slate-soft);
+    }
+
+    .stack-segment {
+      display: block;
+      min-width: 0;
+      height: 100%;
+    }
+
+    .layer-list {
+      display: grid;
+      gap: 5px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .layer-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      border-top: 1px solid var(--line);
+      padding-top: 6px;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) repeat(4, minmax(132px, 0.42fr)) 40px 40px;
+      gap: 8px;
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .control,
+    .icon-button {
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .control {
+      width: 100%;
+      padding: 0 11px;
+    }
+
+    .control:focus,
+    .icon-button:focus-visible {
+      border-color: var(--blue);
+      outline: 3px solid rgba(47, 111, 159, 0.20);
+    }
+
+    .icon-button {
+      display: inline-grid;
+      place-items: center;
+      width: 40px;
+      padding: 0;
+      color: var(--ink);
+      font: 700 18px/1 var(--font-display);
+    }
+
+    .icon-button:hover {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+    }
+
+    .findings-list {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .finding {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+
+    .finding[open] {
+      box-shadow: var(--shadow-tight);
+    }
+
+    .finding summary {
+      display: grid;
+      grid-template-columns: 5px auto minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      min-height: 72px;
+      padding: 12px 14px;
+      list-style: none;
+      cursor: pointer;
+    }
+
+    .finding summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .severity-rail {
+      align-self: stretch;
+      border-radius: 999px;
+      background: var(--rail, var(--amber));
+    }
+
+    .finding-title {
+      min-width: 0;
+    }
+
+    .finding-title strong {
+      display: block;
+      color: var(--ink);
+      font: 700 15px/1.3 var(--font-display);
+    }
+
+    .finding-title span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .chevron {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      font: 700 18px/1 var(--font-display);
+    }
+
+    .finding[open] .chevron {
+      transform: rotate(45deg);
+      color: var(--ink);
+    }
+
+    .finding-body {
+      border-top: 1px solid var(--line);
+      padding: 14px;
+      background: var(--paper);
+    }
+
+    .finding-meta {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .meta-box {
+      min-width: 0;
+      min-height: 76px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+    }
+
+    .meta-box span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .meta-box strong,
+    .meta-box code {
+      display: block;
+      margin-top: 7px;
+      color: var(--ink);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .copy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .copy-block {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+    }
+
+    .copy-block h4 {
+      margin: 0;
+      color: var(--ink);
+      font: 700 13px/1.2 var(--font-display);
+    }
+
+    .copy-block p,
+    .copy-block pre {
+      margin: 8px 0 0;
+      color: var(--muted);
+    }
+
+    .copy-block pre {
+      max-height: 190px;
+      overflow: auto;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #171512;
+      color: #fffefa;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .side-stack {
+      position: sticky;
+      top: 78px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .status-bars {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .status-row {
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr) 42px;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status-name {
+      text-transform: capitalize;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .track {
+      overflow: hidden;
+      height: 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--slate-soft);
+    }
+
+    .bar {
+      height: 100%;
+      min-width: 0;
+      border-radius: inherit;
+    }
+
+    .count {
+      text-align: right;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .side-list {
+      display: grid;
+      gap: 9px;
+      padding: 14px;
+    }
+
+    .side-item {
+      display: grid;
+      grid-template-columns: 9px minmax(0, 1fr);
+      gap: 10px;
+      padding: 11px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--paper);
+    }
+
+    .side-item strong {
+      display: block;
+      color: var(--ink);
+      font: 700 13px/1.3 var(--font-display);
+    }
+
+    .side-item span:not(.dot),
+    .side-item p {
+      display: block;
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .snapshot-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .snapshot-item {
+      min-height: 104px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--paper);
+    }
+
+    .snapshot-item strong {
+      display: block;
+      color: var(--ink);
+      font: 700 14px/1.25 var(--font-display);
+    }
+
+    .snapshot-item span,
+    .snapshot-item code {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .playbook-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 0.55fr);
+      gap: 14px;
+      padding: 14px;
+    }
+
+    .playbook-copy,
+    .usage-steps {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--paper);
+      color: var(--muted);
+    }
+
+    .playbook-copy p {
+      margin: 0;
+    }
+
+    .playbook-link {
+      display: inline-flex;
+      margin-top: 12px;
+      color: var(--blue);
+      font-weight: 700;
+    }
+
+    .usage-steps {
+      padding-left: 34px;
+    }
+
+    .usage-steps li + li {
+      margin-top: 8px;
+    }
+
+    .empty-state {
+      padding: 18px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 7px;
+      color: var(--muted);
+      background: rgba(255, 254, 250, 0.7);
+    }
+
+    .footer {
+      margin: 22px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    @media (max-width: 1180px) {
+      .mission-grid,
+      .command-grid,
+      .planning-grid,
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+
+      .posture-top {
+        grid-template-columns: minmax(0, 1fr) 128px;
+      }
+
+      .metric-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .side-stack {
+        position: static;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .wrap,
+      .topbar-inner {
+        width: min(100% - 24px, 1480px);
+      }
+
+      h1 {
+        font-size: 34px;
+      }
+
+      .signal-grid,
+      .status-strip,
+      .metric-grid,
+      .decision-grid,
+      .timeline-list,
+      .playbook-panel,
+      .finding-meta,
+      .copy-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .toolbar {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .toolbar .control:first-child {
+        grid-column: 1 / -1;
+      }
+
+      .heatmap-item {
+        grid-template-columns: 1fr;
+      }
+
+      .heatmap-score {
+        text-align: left;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        font-size: 13px;
+      }
+
+      .topbar-inner {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 12px 0;
+      }
+
+      .top-meta {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+      }
+
+      .mission {
+        padding-top: 28px;
+      }
+
+      h1 {
+        font-size: 29px;
+      }
+
+      .hero-copy {
+        font-size: 14px;
+      }
+
+      .posture-top,
+      .driver-card,
+      .finding summary,
+      .status-row,
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+
+      .score-ring {
+        justify-self: start;
+      }
+
+      .finding summary {
+        gap: 9px;
+      }
+
+      .severity-rail {
+        height: 5px;
+      }
+
+      .toolbar .control:first-child {
+        grid-column: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <span id="topbar-title">Architect Playbook Audit</span>
+      </div>
+      <div class="top-meta" id="topbar-meta"></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="mission">
+      <div class="wrap mission-grid">
+        <div class="mission-copy">
+          <p class="eyebrow">Consolidated Audit Workbench</p>
+          <h1 id="report-title">Architect Playbook Audit Dashboard</h1>
+          <p class="hero-copy" id="hero-copy"></p>
+          <div class="meta-row" id="report-meta"></div>
+        </div>
+
+        <section class="decision-board" aria-labelledby="decision-heading">
+          <div>
+            <div class="decision-label" id="decision-heading">Decision line</div>
+            <p class="decision-line" id="decision-line"></p>
+          </div>
+          <div class="signal-grid" id="signal-grid"></div>
+        </section>
+
+        <aside class="posture-panel" aria-label="Risk posture">
+          <div class="posture-top">
+            <div>
+              <div class="posture-label">Release posture</div>
+              <div class="posture-value" id="posture-value">Clear</div>
+              <p class="posture-note" id="posture-note"></p>
+            </div>
+            <div class="score-ring" aria-label="Risk score">
+              <svg viewBox="0 0 128 128" aria-hidden="true">
+                <circle cx="64" cy="64" r="52" fill="none" stroke="rgba(255,254,250,0.16)" stroke-width="12"></circle>
+                <circle id="score-arc" cx="64" cy="64" r="52" fill="none" stroke="#bd6f16" stroke-width="12" stroke-linecap="round"></circle>
+              </svg>
+              <div>
+                <div class="score-number" id="score-number">0</div>
+                <div class="score-caption">Risk score</div>
+              </div>
+            </div>
+          </div>
+          <div class="status-strip" id="status-strip"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="wrap section-shell">
+      <div class="metric-grid" id="metric-grid"></div>
+
+      <div class="command-grid">
+        <section class="panel flush" aria-labelledby="brief-heading">
+          <div class="section-title">
+            <div>
+              <h2 id="brief-heading">Executive Readout</h2>
+              <p>Decision context from the consolidated playbook run.</p>
+            </div>
+            <span class="panel-kicker">readout</span>
+          </div>
+          <div class="executive-summary" id="executive-summary"></div>
+          <div class="decision-grid" id="executive-brief"></div>
+        </section>
+
+        <section class="panel flush" aria-labelledby="drivers-heading">
+          <div class="section-title">
+            <div>
+              <h2 id="drivers-heading">Risk Drivers</h2>
+              <p>Highest leverage clusters across audits and categories.</p>
+            </div>
+            <span class="panel-kicker">priority</span>
+          </div>
+          <ul class="driver-list" id="risk-drivers"></ul>
+        </section>
+      </div>
+
+      <section class="panel section-spaced" aria-labelledby="matrix-heading">
+        <div class="section-title">
+          <div>
+            <h2 id="matrix-heading">Audit Matrix</h2>
+            <p>Every selected playbook audit with status distribution and visible source path.</p>
+          </div>
+          <span class="panel-kicker">coverage</span>
+        </div>
+        <div class="status-legend" aria-label="Audit matrix status legend">
+          <span class="legend-item"><span class="legend-dot" style="--legend-color:#b4232a"></span>Violation</span>
+          <span class="legend-item"><span class="legend-dot" style="--legend-color:#2f6f9f"></span>Missing</span>
+          <span class="legend-item"><span class="legend-dot" style="--legend-color:#bd6f16"></span>Partial</span>
+          <span class="legend-item"><span class="legend-dot" style="--legend-color:#1f7a52"></span>Present</span>
+          <span class="legend-item"><span class="legend-dot" style="--legend-color:#70558f"></span>Blocked</span>
+          <span class="legend-item"><span class="legend-dot" style="--legend-color:#59656f"></span>Skipped</span>
+        </div>
+        <div class="audit-grid" id="audit-grid"></div>
+      </section>
+
+      <div class="workbench">
+        <section class="panel flush" aria-labelledby="findings-heading">
+          <div class="section-title">
+            <div>
+              <h2 id="findings-heading">Finding Evidence</h2>
+              <p id="visible-count"></p>
+            </div>
+            <span class="panel-kicker">evidence</span>
+          </div>
+          <div class="toolbar" aria-label="Finding controls">
+            <input class="control" id="search-input" type="search" placeholder="Search findings, files, checks, sources">
+            <select class="control" id="audit-select" aria-label="Filter by audit"></select>
+            <select class="control" id="category-select" aria-label="Filter by category"></select>
+            <select class="control" id="status-select" aria-label="Filter by status"></select>
+            <select class="control" id="severity-select" aria-label="Filter by severity"></select>
+            <button class="icon-button" id="expand-all" type="button" title="Expand all findings" aria-label="Expand all findings">+</button>
+            <button class="icon-button" id="collapse-all" type="button" title="Collapse all findings" aria-label="Collapse all findings">-</button>
+          </div>
+          <div class="findings-list" id="findings-list"></div>
+        </section>
+
+        <aside class="side-stack">
+          <section class="panel" aria-labelledby="composition-heading">
+            <div class="section-title">
+              <div>
+                <h2 id="composition-heading">Status Composition</h2>
+                <p>Counts across checks and orchestration states.</p>
+              </div>
+            </div>
+            <div class="status-bars" id="status-bars"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="recommendations-heading">
+            <div class="section-title">
+              <div>
+                <h2 id="recommendations-heading">Recommended Order</h2>
+                <p>Top risk-reduction moves.</p>
+              </div>
+            </div>
+            <ul class="side-list" id="recommendations-list"></ul>
+          </section>
+
+          <section class="panel" aria-labelledby="blocked-heading">
+            <div class="section-title">
+              <div>
+                <h2 id="blocked-heading">Skipped And Blocked</h2>
+                <p>Prerequisites or scope exclusions that need visibility.</p>
+              </div>
+            </div>
+            <ul class="side-list" id="blocked-list"></ul>
+          </section>
+        </aside>
+      </div>
+
+      <section class="panel section-spaced" aria-labelledby="snapshots-heading">
+        <div class="section-title">
+          <div>
+            <h2 id="snapshots-heading">Diagnostic Snapshots</h2>
+            <p>Representative environment and tool signals captured during the audit.</p>
+          </div>
+          <span class="panel-kicker">signals</span>
+        </div>
+        <ul class="snapshot-list" id="snapshot-list"></ul>
+      </section>
+
+      <section class="panel section-spaced" aria-labelledby="playbook-heading">
+        <div class="section-title">
+          <div>
+            <h2 id="playbook-heading">Ben's Architect Playbook</h2>
+            <p>Consolidated from the bundled audit baselines in this skill.</p>
+          </div>
+          <span class="panel-kicker">source</span>
+        </div>
+        <div class="playbook-panel">
+          <div class="playbook-copy">
+            <p>This dashboard keeps the Architect Playbook outputs in one portable artifact: audit coverage, layered checks, evidence, source citations, findings, recommendations, snapshots, and skipped or blocked audit states.</p>
+            <a class="playbook-link" href="https://github.com/CW-Codewalnut/ArchitectPlaybook">Open CW-Codewalnut/ArchitectPlaybook</a>
+          </div>
+          <ol class="usage-steps">
+            <li>Use the source citations on findings to trace each rule back to the bundled subskill.</li>
+            <li>Prioritize the recommendation order before working through lower-risk audit cards.</li>
+            <li>Regenerate this dashboard after remediation to keep the matrix honest.</li>
+          </ol>
+        </div>
+      </section>
+
+      <p class="footer" id="report-footer"></p>
+    </section>
+  </main>
+
+  <script>
+    const architectData = {
+      repository: "{{REPOSITORY_NAME}}",
+      scanDate: "{{SCAN_DATE}}",
+      generatedBy: "architect-playbook-audit",
+      mode: "static",
+      summary: [],
+      executive: {},
+      totals: {
+        auditsRun: 0,
+        auditsSkipped: 0,
+        auditsBlocked: 0,
+        checks: 0,
+        present: 0,
+        partial: 0,
+        missing: 0,
+        violation: 0,
+        findings: 0,
+        criticalHigh: 0
+      },
+      audits: [],
+      findings: [],
+      recommendations: [],
+      snapshots: [],
+      riskDrivers: [],
+      remediationHorizon: [],
+      categoryRollups: []
+    };
+
+    const statusOrder = ["violation", "missing", "partial", "present", "blocked", "skipped"];
+    const statusColors = {
+      violation: "#b4232a",
+      missing: "#2f6f9f",
+      partial: "#bd6f16",
+      present: "#1f7a52",
+      blocked: "#70558f",
+      skipped: "#59656f"
+    };
+    const severityOrder = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO", "NITPICK"];
+    const severityColors = {
+      CRITICAL: "#b4232a",
+      HIGH: "#bd4f16",
+      MEDIUM: "#bd6f16",
+      LOW: "#2f6f9f",
+      INFO: "#59656f",
+      NITPICK: "#70558f"
+    };
+    const categoryColors = {
+      Risk: "#b4232a",
+      Ship: "#bd6f16",
+      Code: "#2f6f9f",
+      Experience: "#1f7a52",
+      Knowledge: "#70558f"
+    };
+    const auditDescriptions = {
+      "quality-gates-audit": "Release confidence, CI gates, coverage, and shippability checks.",
+      "bundle-build-audit": "Build health, size budgets, analyzer output, and performance-sensitive packaging.",
+      "security-audit": "Trust boundaries, auth/session handling, secrets, dependency exposure, and browser security.",
+      "dependency-audit": "Package hygiene, lockfile discipline, advisories, update posture, and supply-chain risk.",
+      "accessibility-audit": "Semantic coverage, keyboard access, naming, focus, and automated accessibility checks.",
+      "react-audit": "Component boundaries, hooks, rendering behavior, state ownership, and React-specific failure modes.",
+      "typescript-audit": "Type safety, strictness, runtime boundaries, unsafe escapes, and maintainability of types.",
+      "testing-audit": "Test quality, behavioral assertions, coverage signal, resilience, and critical-flow confidence.",
+      "performance-audit": "Runtime cost, data loading, memoization, rendering hot paths, and web-vital readiness.",
+      "linting-audit": "Lint rules, formatting discipline, CI enforcement, and static quality feedback.",
+      "error-handling-audit": "Timeouts, retries, user recovery, logging, and failure-mode consistency.",
+      "documentation-audit": "README accuracy, setup instructions, architectural notes, and maintenance handoffs.",
+      "agentic-audit": "Agent instructions, automation safety, repository guidance, and generated-change guardrails.",
+      "architecture-audit": "Dependency graph, module boundaries, layering, cycles, and ownership clarity."
+    };
+    const state = {
+      search: "",
+      audit: "ALL",
+      category: "ALL",
+      status: "ALL",
+      severity: "ALL",
+      expanded: false
+    };
+
+    const byId = (id) => document.getElementById(id);
+    const asArray = (value) => Array.isArray(value) ? value : [];
+    const audits = () => asArray(architectData.audits);
+    const findings = () => asArray(architectData.findings);
+    const snapshots = () => asArray(architectData.snapshots);
+    const recommendations = () => asArray(architectData.recommendations);
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function formatNumber(value) {
+      const number = Number(value || 0);
+      return Number.isFinite(number) ? number.toLocaleString("en-US") : "0";
+    }
+
+    function normalizeStatus(value, fallback = "present") {
+      const status = String(value || fallback).toLowerCase();
+      return statusOrder.includes(status) ? status : fallback;
+    }
+
+    function normalizeSeverity(value) {
+      const severity = String(value || "INFO").toUpperCase();
+      return severityOrder.includes(severity) ? severity : "INFO";
+    }
+
+    function colorForStatus(status) {
+      return statusColors[normalizeStatus(status)] || statusColors.present;
+    }
+
+    function colorForSeverity(severity) {
+      return severityColors[normalizeSeverity(severity)] || severityColors.INFO;
+    }
+
+    function badgeStyle(color) {
+      return `color:${color};background:${color}18;border:1px solid ${color}55`;
+    }
+
+    function countStatuses() {
+      const totals = architectData.totals || {};
+      const base = { violation: 0, missing: 0, partial: 0, present: 0, blocked: 0, skipped: 0 };
+      let hasTotals = false;
+      ["violation", "missing", "partial", "present"].forEach((status) => {
+        const value = Number(totals[status] || 0);
+        if (value > 0) hasTotals = true;
+        base[status] = value;
+      });
+      base.blocked = Number(totals.auditsBlocked || 0);
+      base.skipped = Number(totals.auditsSkipped || 0);
+      if (hasTotals) return base;
+
+      audits().forEach((audit) => {
+        const status = normalizeStatus(audit.status, "present");
+        if (status === "blocked" || status === "skipped") {
+          base[status] += 1;
+          return;
+        }
+        const counts = audit.counts || {};
+        ["violation", "missing", "partial", "present"].forEach((key) => {
+          base[key] += Number(counts[key] || 0);
+        });
+      });
+      return base;
+    }
+
+    function severityCounts() {
+      return findings().reduce((sum, finding) => {
+        const severity = normalizeSeverity(finding.severity);
+        sum[severity] = (sum[severity] || 0) + 1;
+        return sum;
+      }, {});
+    }
+
+    function riskScore() {
+      const weights = { CRITICAL: 28, HIGH: 14, MEDIUM: 7, LOW: 3, INFO: 1, NITPICK: 1 };
+      const bySeverity = findings().reduce((sum, finding) => {
+        const severity = normalizeSeverity(finding.severity);
+        return sum + (weights[severity] || 1);
+      }, 0);
+      const statuses = countStatuses();
+      const byStatus = statuses.violation * 9 + statuses.missing * 6 + statuses.partial * 2 + statuses.blocked * 5;
+      return Math.min(999, bySeverity + byStatus);
+    }
+
+    function posture() {
+      const score = riskScore();
+      const severities = severityCounts();
+      const statuses = countStatuses();
+      if ((severities.CRITICAL || 0) > 0 || score >= 180) return ["Intervention", "Material release risk is concentrated enough to justify a sponsored remediation pass."];
+      if ((severities.HIGH || 0) > 2 || score >= 105) return ["Elevated", "Several high-leverage gaps should be cleared before treating the branch as shippable."];
+      if (statuses.missing + statuses.violation + statuses.blocked > 0 || score >= 45) return ["Watchlist", "The repo has visible gaps, but the risk surface is narrow enough to sequence deliberately."];
+      return ["Clear", "No material blockers are represented in this consolidated audit data."];
+    }
+
+    function stackSegments(counts) {
+      const total = Math.max(1, ["violation", "missing", "partial", "present"].reduce((sum, key) => sum + Number((counts || {})[key] || 0), 0));
+      return ["violation", "missing", "partial", "present"].map((status) => {
+        const value = Number((counts || {})[status] || 0);
+        const width = Math.round((value / total) * 100);
+        return `<span class="stack-segment" title="${escapeHtml(status)}: ${value}" style="width:${width}%;background:${statusColors[status]}"></span>`;
+      }).join("");
+    }
+
+    function deriveCategoryRollups() {
+      const provided = asArray(architectData.categoryRollups);
+      if (provided.length) return provided;
+
+      const map = new Map();
+      audits().forEach((audit) => {
+        const category = audit.category || "Uncategorized";
+        if (!map.has(category)) {
+          map.set(category, { category, audits: 0, findings: 0, criticalHigh: 0, score: 0, statuses: { present: 0, partial: 0, missing: 0, violation: 0 } });
+        }
+        const item = map.get(category);
+        item.audits += 1;
+        const counts = audit.counts || {};
+        ["present", "partial", "missing", "violation"].forEach((key) => item.statuses[key] += Number(counts[key] || 0));
+        item.score += item.statuses.violation * 2 + item.statuses.missing;
+      });
+
+      findings().forEach((finding) => {
+        const category = finding.category || "Uncategorized";
+        if (!map.has(category)) {
+          map.set(category, { category, audits: 0, findings: 0, criticalHigh: 0, score: 0, statuses: { present: 0, partial: 0, missing: 0, violation: 0 } });
+        }
+        const item = map.get(category);
+        item.findings += 1;
+        const severity = normalizeSeverity(finding.severity);
+        if (severity === "CRITICAL" || severity === "HIGH") item.criticalHigh += 1;
+        item.score += ({ CRITICAL: 28, HIGH: 14, MEDIUM: 7, LOW: 3, INFO: 1, NITPICK: 1 }[severity] || 1);
+      });
+
+      return [...map.values()].sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+    }
+
+    function fallbackRiskDrivers() {
+      return recommendations().slice(0, 5).map((item, index) => ({
+        title: item.title || `Recommendation ${index + 1}`,
+        category: asArray(item.audits)[0] || "Risk",
+        severity: item.severity || "INFO",
+        score: Math.max(5, 55 - index * 8),
+        count: asArray(item.audits).length || 1,
+        criticalHigh: normalizeSeverity(item.severity) === "CRITICAL" || normalizeSeverity(item.severity) === "HIGH" ? 1 : 0,
+        action: item.smallestFix || item.fix || item.why || "No action recorded.",
+        evidence: item.why || ""
+      }));
+    }
+
+    function renderHero() {
+      const totals = architectData.totals || {};
+      const repo = architectData.repository || "Repository";
+      const mode = architectData.mode || "static";
+      const scanDate = architectData.scanDate || "n/a";
+      const generatedBy = architectData.generatedBy || "architect-playbook-audit";
+      const summary = asArray(architectData.summary);
+      const executive = architectData.executive || {};
+      const totalFindings = findings().length || Number(totals.findings || 0);
+      const severities = severityCounts();
+      const criticalHigh = Number(totals.criticalHigh || 0) || (severities.CRITICAL || 0) + (severities.HIGH || 0);
+      const blockedSkipped = Number(totals.auditsBlocked || 0) + Number(totals.auditsSkipped || 0);
+      const score = riskScore();
+      const [postureLabel, postureNote] = posture();
+      const circumference = 2 * Math.PI * 52;
+      const progress = Math.min(1, score / 280);
+
+      byId("topbar-title").textContent = `${repo} audit`;
+      byId("topbar-meta").innerHTML = [
+        `<span>${escapeHtml(scanDate)}</span>`,
+        `<span>${escapeHtml(mode)}</span>`,
+        `<span>${formatNumber(audits().length)} audits</span>`
+      ].join("");
+      byId("report-title").textContent = `${repo} audit dashboard`;
+      byId("hero-copy").textContent = executive.headline || summary[0] || "Consolidated Architect Playbook results across architecture, security, dependencies, performance, accessibility, testing, React, TypeScript, linting, build health, documentation, quality gates, error handling, and agentic instructions.";
+      byId("decision-line").textContent = executive.decision || executive.nextMove || summary[1] || "No executive decision line was recorded for this audit.";
+      byId("report-meta").innerHTML = [
+        ["Repository", repo],
+        ["Scan", scanDate],
+        ["Mode", mode],
+        ["Generated", generatedBy]
+      ].map(([label, value]) => `<span class="meta-pill"><strong>${escapeHtml(label)}</strong>${escapeHtml(value)}</span>`).join("");
+
+      byId("signal-grid").innerHTML = [
+        ["Critical + high", criticalHigh, "release risk"],
+        ["Findings", totalFindings, "evidence items"],
+        ["Blocked", blockedSkipped, "scope gaps"]
+      ].map(([label, value, note]) => `<div class="signal"><strong>${formatNumber(value)}</strong><span>${escapeHtml(label)} / ${escapeHtml(note)}</span></div>`).join("");
+
+      byId("posture-value").textContent = postureLabel;
+      byId("posture-note").textContent = postureNote;
+      byId("score-number").textContent = formatNumber(score);
+      const arc = byId("score-arc");
+      arc.style.strokeDasharray = `${circumference}`;
+      arc.style.strokeDashoffset = `${circumference - circumference * progress}`;
+      arc.style.stroke = score >= 180 ? severityColors.CRITICAL : score >= 105 ? severityColors.HIGH : score >= 45 ? severityColors.MEDIUM : statusColors.present;
+
+      const statuses = countStatuses();
+      byId("status-strip").innerHTML = ["violation", "missing", "partial", "present"].map((status) => `
+        <div class="strip-item">
+          <strong>${formatNumber(statuses[status] || 0)}</strong>
+          <span>${escapeHtml(status)}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderMetrics() {
+      const totals = architectData.totals || {};
+      const statuses = countStatuses();
+      const severities = severityCounts();
+      const criticalHigh = Number(totals.criticalHigh || 0) || (severities.CRITICAL || 0) + (severities.HIGH || 0);
+      const runCount = Number(totals.auditsRun || 0) || audits().filter((audit) => !["blocked", "skipped"].includes(normalizeStatus(audit.status))).length;
+      const blockedSkipped = Number(totals.auditsBlocked || 0) + Number(totals.auditsSkipped || 0) || audits().filter((audit) => ["blocked", "skipped"].includes(normalizeStatus(audit.status))).length;
+      const checkCount = Number(totals.checks || 0) || statuses.present + statuses.partial + statuses.missing + statuses.violation;
+      const totalFindings = findings().length || Number(totals.findings || 0);
+      const metrics = [
+        ["Critical + High", criticalHigh, "Material release risks", severityColors.CRITICAL],
+        ["Findings", totalFindings, "Evidence-backed issues", statusColors.missing],
+        ["Checks", checkCount, "Layered playbook checks", statusColors.present],
+        ["Audits Run", runCount, "Selected baselines", categoryColors.Code],
+        ["Blocked / Skipped", blockedSkipped, "Prerequisites and scope", statusColors.blocked]
+      ];
+      byId("metric-grid").innerHTML = metrics.map(([label, value, note, color]) => `
+        <article class="metric-card" style="--accent:${color}">
+          <div class="metric-label">${escapeHtml(label)}</div>
+          <div class="metric-value">${formatNumber(value)}</div>
+          <div class="metric-note">${escapeHtml(note)}</div>
+        </article>
+      `).join("");
+    }
+
+    function renderBrief() {
+      const summary = asArray(architectData.summary);
+      const executive = architectData.executive || {};
+      const summaryItems = summary.length ? summary : ["No executive summary sentences were recorded for this dashboard."];
+      byId("executive-summary").innerHTML = summaryItems.slice(0, 5).map((item) => `<p class="summary-line">${escapeHtml(item)}</p>`).join("");
+
+      const cards = [
+        ["Decision", executive.decision],
+        ["Business impact", executive.businessImpact],
+        ["Confidence", executive.confidence],
+        ["Next move", executive.nextMove || executive.scope]
+      ].filter(([, value]) => value);
+      byId("executive-brief").innerHTML = cards.length ? cards.map(([label, value]) => `
+        <article class="brief-item">
+          <h3>${escapeHtml(label)}</h3>
+          <p>${escapeHtml(value)}</p>
+        </article>
+      `).join("") : `<div class="empty-state">No senior readout fields recorded.</div>`;
+    }
+
+    function renderRiskDrivers() {
+      const drivers = asArray(architectData.riskDrivers).length ? asArray(architectData.riskDrivers) : fallbackRiskDrivers();
+      if (!drivers.length) {
+        byId("risk-drivers").innerHTML = `<li class="empty-state">No risk drivers recorded.</li>`;
+        return;
+      }
+      const maxScore = Math.max(1, ...drivers.map((driver) => Number(driver.score || 0)));
+      byId("risk-drivers").innerHTML = drivers.slice(0, 5).map((driver) => {
+        const severity = normalizeSeverity(driver.severity);
+        const color = colorForSeverity(severity);
+        const pct = Math.round((Number(driver.score || 0) / maxScore) * 100);
+        return `
+          <li class="driver-card">
+            <div class="driver-score">
+              <strong>${formatNumber(driver.score || 0)}</strong>
+              <span>score</span>
+            </div>
+            <div>
+              <h3>${escapeHtml(driver.title || "Risk driver")}</h3>
+              <div class="driver-meta">
+                <span class="severity-badge" style="${badgeStyle(color)}">${escapeHtml(severity)}</span>
+                <span class="chip">${escapeHtml(driver.category || "Uncategorized")}</span>
+                <span class="chip">${formatNumber(driver.count || 0)} findings</span>
+                <span class="chip">${formatNumber(driver.criticalHigh || 0)} critical/high</span>
+              </div>
+              <p>${escapeHtml(driver.action || "No action recorded.")}</p>
+              ${driver.evidence ? `<p>${escapeHtml(driver.evidence)}</p>` : ""}
+              <div class="meter" aria-hidden="true"><span style="--pct:${pct}%;--meter-color:${color}"></span></div>
+            </div>
+          </li>
+        `;
+      }).join("");
+    }
+
+    function renderAuditMatrix() {
+      if (!audits().length) {
+        byId("audit-grid").innerHTML = `<div class="empty-state">No audits recorded.</div>`;
+        return;
+      }
+      const sorted = [...audits()].sort((a, b) => {
+        const statusA = statusOrder.indexOf(normalizeStatus(a.status));
+        const statusB = statusOrder.indexOf(normalizeStatus(b.status));
+        if (statusA !== statusB) return statusA - statusB;
+        return String(a.category || "").localeCompare(String(b.category || "")) || String(a.name || a.id || "").localeCompare(String(b.name || b.id || ""));
+      });
+      byId("audit-grid").innerHTML = sorted.map((audit) => {
+        const status = normalizeStatus(audit.status);
+        const color = colorForStatus(status);
+        const counts = audit.counts || {};
+        const layers = asArray(audit.layers).slice(0, 2);
+        const description = audit.description || auditDescriptions[audit.id] || "This audit applies an Architect Playbook baseline to the selected repository area and records layered checks, status, evidence, and remediation guidance.";
+        return `
+          <article class="audit-card" style="--rail:${color}" tabindex="0">
+            <div class="audit-head">
+              <div>
+                <h3>${escapeHtml(audit.name || audit.id || "Audit")}</h3>
+                <div class="audit-meta-line">
+                  <span class="chip">${escapeHtml(audit.category || "Uncategorized")}</span>
+                </div>
+              </div>
+              <span class="status-badge" style="${badgeStyle(color)}">${escapeHtml(status)}</span>
+            </div>
+            <p>${escapeHtml(audit.summary || description)}</p>
+            <div class="stack-bar" aria-label="Status distribution">${stackSegments(counts)}</div>
+            <div class="layer-list">
+              ${layers.map((layer) => `<div class="layer-row"><span>${escapeHtml(layer.name || "Layer")}</span><strong>${escapeHtml(normalizeStatus(layer.status || audit.status))}</strong></div>`).join("")}
+            </div>
+            <div class="audit-source">${escapeHtml(audit.source || "No source path recorded.")}</div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderStatusBars() {
+      const statuses = countStatuses();
+      const maxValue = Math.max(1, ...Object.values(statuses));
+      byId("status-bars").innerHTML = statusOrder.map((status) => {
+        const count = Number(statuses[status] || 0);
+        return `
+          <div class="status-row">
+            <div class="status-name">${escapeHtml(status)}</div>
+            <div class="track"><div class="bar" style="width:${Math.round((count / maxValue) * 100)}%;background:${statusColors[status] || "#59656f"}"></div></div>
+            <div class="count">${formatNumber(count)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderRecommendations() {
+      const items = recommendations().length ? recommendations() : findings().slice(0, 5).map((finding) => ({
+        title: finding.title,
+        why: finding.why,
+        smallestFix: finding.fix,
+        audits: [finding.auditId || finding.auditName].filter(Boolean),
+        severity: finding.severity
+      }));
+      byId("recommendations-list").innerHTML = items.length ? items.slice(0, 5).map((item) => {
+        const color = colorForSeverity(item.severity);
+        return `
+          <li class="side-item">
+            <span class="dot" style="background:${color}"></span>
+            <div>
+              <strong>${escapeHtml(item.title || "Recommendation")}</strong>
+              <span>${escapeHtml(item.smallestFix || item.fix || item.why || "No fix guidance recorded.")}</span>
+              ${asArray(item.audits).length ? `<p>${escapeHtml(asArray(item.audits).join(", "))}</p>` : ""}
+            </div>
+          </li>
+        `;
+      }).join("") : `<li class="empty-state">No recommendations recorded.</li>`;
+    }
+
+    function renderBlocked() {
+      const items = audits().filter((audit) => ["blocked", "skipped"].includes(normalizeStatus(audit.status)));
+      byId("blocked-list").innerHTML = items.length ? items.map((audit) => {
+        const status = normalizeStatus(audit.status);
+        const color = colorForStatus(status);
+        return `
+          <li class="side-item">
+            <span class="dot" style="background:${color}"></span>
+            <div>
+              <strong>${escapeHtml(audit.name || audit.id || "Audit")}</strong>
+              <span>${escapeHtml(status)} / ${escapeHtml(audit.summary || "No summary recorded.")}</span>
+              <p>${escapeHtml(audit.source || "")}</p>
+            </div>
+          </li>
+        `;
+      }).join("") : `<li class="empty-state">No skipped or blocked audits recorded.</li>`;
+    }
+
+    function renderSnapshots() {
+      byId("snapshot-list").innerHTML = snapshots().length ? snapshots().map((snapshot) => {
+        const items = asArray(snapshot.items).slice(0, 8).join(" | ");
+        return `
+          <li class="snapshot-item">
+            <strong>${escapeHtml(snapshot.title || snapshot.auditId || "Snapshot")}</strong>
+            <span>${escapeHtml(snapshot.auditId || "general")}</span>
+            <code>${escapeHtml(items || "No snapshot items recorded.")}</code>
+          </li>
+        `;
+      }).join("") : `<li class="empty-state">No diagnostic snapshots recorded.</li>`;
+    }
+
+    function optionHtml(value, label, selectedValue) {
+      return `<option value="${escapeHtml(value)}"${value === selectedValue ? " selected" : ""}>${escapeHtml(label)}</option>`;
+    }
+
+    function renderFilters() {
+      const auditValues = [...new Set([...audits().map((audit) => audit.id || audit.name), ...findings().map((finding) => finding.auditId || finding.auditName)].filter(Boolean))].sort();
+      const categoryValues = [...new Set([...audits().map((audit) => audit.category), ...findings().map((finding) => finding.category)].filter(Boolean))].sort();
+      const statusValues = [...new Set(findings().map((finding) => normalizeStatus(finding.status)).filter(Boolean))].sort((a, b) => statusOrder.indexOf(a) - statusOrder.indexOf(b));
+      const severityValues = [...new Set(findings().map((finding) => normalizeSeverity(finding.severity)).filter(Boolean))].sort((a, b) => severityOrder.indexOf(a) - severityOrder.indexOf(b));
+
+      byId("audit-select").innerHTML = optionHtml("ALL", "All audits", state.audit) + auditValues.map((value) => optionHtml(value, value, state.audit)).join("");
+      byId("category-select").innerHTML = optionHtml("ALL", "All categories", state.category) + categoryValues.map((value) => optionHtml(value, value, state.category)).join("");
+      byId("status-select").innerHTML = optionHtml("ALL", "All statuses", state.status) + statusValues.map((value) => optionHtml(value, value, state.status)).join("");
+      byId("severity-select").innerHTML = optionHtml("ALL", "All severities", state.severity) + severityValues.map((value) => optionHtml(value, value, state.severity)).join("");
+    }
+
+    function findingMatches(finding) {
+      const auditKey = finding.auditId || finding.auditName || "";
+      const category = finding.category || "";
+      const haystack = [
+        finding.id,
+        finding.title,
+        finding.auditId,
+        finding.auditName,
+        finding.category,
+        finding.layer,
+        finding.check,
+        finding.status,
+        finding.severity,
+        finding.file,
+        finding.line,
+        finding.evidence,
+        finding.why,
+        finding.fix,
+        finding.source,
+        asArray(finding.alsoImpacts).join(" ")
+      ].join(" ").toLowerCase();
+      const matchesSearch = !state.search || haystack.includes(state.search.toLowerCase());
+      const matchesAudit = state.audit === "ALL" || auditKey === state.audit;
+      const matchesCategory = state.category === "ALL" || category === state.category;
+      const matchesStatus = state.status === "ALL" || normalizeStatus(finding.status) === state.status;
+      const matchesSeverity = state.severity === "ALL" || normalizeSeverity(finding.severity) === state.severity;
+      return matchesSearch && matchesAudit && matchesCategory && matchesStatus && matchesSeverity;
+    }
+
+    function renderFindings() {
+      const visible = findings().filter(findingMatches);
+      byId("visible-count").textContent = `${formatNumber(visible.length)} of ${formatNumber(findings().length)} findings shown`;
+      if (!visible.length) {
+        byId("findings-list").innerHTML = `<div class="empty-state">No findings match the current filters.</div>`;
+        return;
+      }
+      byId("findings-list").innerHTML = visible.map((finding, index) => {
+        const severity = normalizeSeverity(finding.severity);
+        const status = normalizeStatus(finding.status, "partial");
+        const color = colorForSeverity(severity) || colorForStatus(status);
+        const alsoImpacts = asArray(finding.alsoImpacts).join(", ");
+        const location = [finding.file, finding.line].filter(Boolean).join(":");
+        return `
+          <details class="finding" style="--rail:${color}" ${state.expanded || index === 0 ? "open" : ""}>
+            <summary>
+              <span class="severity-rail" aria-hidden="true"></span>
+              <span class="severity-badge" style="${badgeStyle(color)}">${escapeHtml(severity)}</span>
+              <span class="finding-title">
+                <strong>${escapeHtml(finding.id ? `${finding.id} - ${finding.title || "Finding"}` : finding.title || "Finding")}</strong>
+                <span>${escapeHtml(finding.auditName || finding.auditId || "n/a")} / ${escapeHtml(finding.category || "Uncategorized")} / ${escapeHtml(location || finding.check || "No location recorded")}</span>
+              </span>
+              <span class="chevron">+</span>
+            </summary>
+            <div class="finding-body">
+              <div class="finding-meta">
+                <div class="meta-box"><span>Audit</span><strong>${escapeHtml(finding.auditName || finding.auditId || "n/a")}</strong></div>
+                <div class="meta-box"><span>Status</span><strong>${escapeHtml(status)}</strong></div>
+                <div class="meta-box"><span>Source</span><code>${escapeHtml(finding.source || "n/a")}</code></div>
+                <div class="meta-box"><span>Also impacts</span><code>${escapeHtml(alsoImpacts || "n/a")}</code></div>
+              </div>
+              <div class="copy-grid">
+                <div class="copy-block"><h4>Why it matters</h4><p>${escapeHtml(finding.why || "No explanation recorded.")}</p></div>
+                <div class="copy-block"><h4>Smallest useful fix</h4><p>${escapeHtml(finding.fix || "No fix guidance recorded.")}</p></div>
+              </div>
+              <div class="copy-grid">
+                <div class="copy-block"><h4>Evidence</h4><pre>${escapeHtml(finding.evidence || "No evidence snippet recorded.")}</pre></div>
+                <div class="copy-block"><h4>Check</h4><p>${escapeHtml(finding.layer || "No layer recorded.")}</p><p>${escapeHtml(finding.check || "No check recorded.")}</p></div>
+              </div>
+            </div>
+          </details>
+        `;
+      }).join("");
+    }
+
+    function bindEvents() {
+      const searchInput = byId("search-input");
+      const updateSearch = () => {
+        state.search = searchInput.value.trim();
+        renderFindings();
+      };
+      searchInput.addEventListener("input", updateSearch);
+      searchInput.addEventListener("change", updateSearch);
+      searchInput.addEventListener("search", updateSearch);
+      [
+        ["audit-select", "audit"],
+        ["category-select", "category"],
+        ["status-select", "status"],
+        ["severity-select", "severity"]
+      ].forEach(([id, key]) => {
+        byId(id).addEventListener("change", (event) => {
+          state[key] = event.target.value;
+          renderFindings();
+        });
+      });
+      byId("expand-all").addEventListener("click", () => {
+        state.expanded = true;
+        renderFindings();
+      });
+      byId("collapse-all").addEventListener("click", () => {
+        state.expanded = false;
+        byId("findings-list").querySelectorAll("details").forEach((details) => details.open = false);
+      });
+    }
+
+    function render() {
+      renderHero();
+      renderMetrics();
+      renderBrief();
+      renderRiskDrivers();
+      renderAuditMatrix();
+      renderStatusBars();
+      renderRecommendations();
+      renderBlocked();
+      renderSnapshots();
+      renderFilters();
+      renderFindings();
+      byId("report-footer").textContent = `${architectData.repository || "Repository"} / ${architectData.scanDate || "n/a"} / ${architectData.generatedBy || "architect-playbook-audit"}`;
+      bindEvents();
+    }
+
+    render();
+  </script>
+</body>
+</html>

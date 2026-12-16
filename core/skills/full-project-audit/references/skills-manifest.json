@@ -1,0 +1,112 @@
+{
+  "manifest_version": "1.0",
+  "skills": [
+    {
+      "id": "tech-debt-audit",
+      "source": "https://github.com/ksimback/tech-debt-skill",
+      "priority": "essencial",
+      "purpose": "Dívida técnica e diagnóstico geral estático",
+      "tracks": [
+        "ARQ",
+        "STK"
+      ],
+      "skill_path": "skills/tech-debt-audit"
+    },
+    {
+      "id": "improve-codebase-architecture",
+      "source": "mattpocock/skills",
+      "priority": "essencial",
+      "purpose": "Modularização, interfaces, coesão e acoplamento",
+      "tracks": [
+        "ARQ"
+      ],
+      "skill_path": "skills/improve-codebase-architecture"
+    },
+    {
+      "id": "security-audit",
+      "source": "https://github.com/cloudflare/security-audit-skill",
+      "priority": "essencial",
+      "purpose": "Auditoria de segurança com validação independente",
+      "tracks": [
+        "SEC"
+      ],
+      "skill_path": "skills/security-audit"
+    },
+    {
+      "id": "code-review-and-quality",
+      "source": "addyosmani/agent-skills",
+      "priority": "essencial",
+      "purpose": "Qualidade de código e revisão multidimensional",
+      "tracks": [
+        "ENG"
+      ],
+      "skill_path": "skills/code-review-and-quality"
+    },
+    {
+      "id": "performance-optimization",
+      "source": "addyosmani/agent-skills",
+      "priority": "essencial",
+      "purpose": "Diagnóstico e medição de performance",
+      "tracks": [
+        "ENG"
+      ],
+      "skill_path": "skills/performance-optimization"
+    },
+    {
+      "id": "supply-chain-risk-auditor",
+      "source": "https://github.com/trailofbits/skills",
+      "priority": "essencial",
+      "purpose": "Risco de dependências; cobertura conforme ecossistema",
+      "tracks": [
+        "SEC",
+        "STK"
+      ],
+      "skill_path": "skills/supply-chain-risk-auditor"
+    },
+    {
+      "id": "ci-cd-and-automation",
+      "source": "addyosmani/agent-skills",
+      "priority": "alta",
+      "purpose": "Pipelines e qualidade de entrega",
+      "tracks": [
+        "INF"
+      ],
+      "skill_path": "skills/ci-cd-and-automation"
+    },
+    {
+      "id": "accessibility-engineering",
+      "source": "addyosmani/agent-skills",
+      "priority": "alta",
+      "purpose": "Acessibilidade e WCAG",
+      "tracks": [
+        "UX"
+      ],
+      "skill_path": "skills/accessibility-engineering"
+    },
+    {
+      "id": "observability-and-instrumentation",
+      "source": "addyosmani/agent-skills",
+      "priority": "alta",
+      "purpose": "Logs, métricas, tracing e alertas",
+      "tracks": [
+        "INF"
+      ],
+      "skill_path": "skills/observability-and-instrumentation"
+    },
+    {
+      "id": "architect-playbook-audit",
+      "source": "CW-Codewalnut/repo-audit-skill",
+      "priority": "experimental",
+      "purpose": "Auditoria ampla e dashboard de referência",
+      "tracks": [
+        "STK"
+      ],
+      "skill_path": "skills/architect-playbook-audit"
+    }
+  ],
+  "notes": [
+    "supply-chain-risk-auditor executa uma vez e alimenta SEC e STK.",
+    "architect-playbook-audit é experimental: requer autorização específica para instalação.",
+    "Para o primeiro ciclo usar as skills 01-05 + centralizadora; adicionar demais conforme escopo."
+  ]
+}

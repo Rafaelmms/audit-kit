@@ -1,0 +1,409 @@
+{
+ "schema_version": "1.0.0",
+ "methodology_version": "1.0.0",
+ "template_version": "1.0.0",
+ "audit": {
+  "id": "demo-20260101",
+  "project": "projeto-demo",
+  "timestamp": "2026-01-01T12:00:00Z",
+  "round": 1,
+  "mode": "diagnostico",
+  "scope": [
+   "completo"
+  ],
+  "snapshot": {
+   "kind": "manifest-sha256",
+   "value": "abc123demo"
+  },
+  "files_analyzed": 10,
+  "is_demo": true,
+  "limitations": [
+   "dataset demonstrativo gerado para testes da skill"
+  ]
+ },
+ "dimensions": [
+  {
+   "id": "SEG",
+   "name": "Seguranca",
+   "weight": 3,
+   "score": 40,
+   "coverage": 100,
+   "confidence": "alta",
+   "summary": "Demo",
+   "skill_ids": [
+    "security-audit"
+   ],
+   "finding_ids": [
+    "F-001"
+   ],
+   "controls": [
+    {
+     "id": "SEG-C1",
+     "description": "controle demo",
+     "weight": 1,
+     "status": "reprovado",
+     "reason": "demo"
+    }
+   ]
+  },
+  {
+   "id": "ARQ",
+   "name": "Arquitetura",
+   "weight": 3,
+   "score": null,
+   "coverage": 0,
+   "confidence": "n/a",
+   "summary": "Nao avaliada",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": []
+  },
+  {
+   "id": "STK",
+   "name": "Stack",
+   "weight": 2,
+   "score": 50,
+   "coverage": 100,
+   "confidence": "media",
+   "summary": "Demo",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": [
+    {
+     "id": "STK-C1",
+     "description": "controle demo",
+     "weight": 1,
+     "status": "parcial",
+     "reason": "demo"
+    }
+   ]
+  },
+  {
+   "id": "COD",
+   "name": "Codigo",
+   "weight": 3,
+   "score": 60,
+   "coverage": 100,
+   "confidence": "media",
+   "summary": "Demo",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": []
+  },
+  {
+   "id": "PER",
+   "name": "Performance",
+   "weight": 2,
+   "score": 70,
+   "coverage": 100,
+   "confidence": "media",
+   "summary": "Demo",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": []
+  },
+  {
+   "id": "DB",
+   "name": "Dados",
+   "weight": 2,
+   "score": 50,
+   "coverage": 100,
+   "confidence": "media",
+   "summary": "Demo",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": []
+  },
+  {
+   "id": "DEP",
+   "name": "Dependencias",
+   "weight": 2,
+   "score": 60,
+   "coverage": 100,
+   "confidence": "media",
+   "summary": "Demo",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": []
+  },
+  {
+   "id": "INF",
+   "name": "Infra",
+   "weight": 2,
+   "score": 40,
+   "coverage": 100,
+   "confidence": "media",
+   "summary": "Demo",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": []
+  },
+  {
+   "id": "DSO",
+   "name": "DevSecOps",
+   "weight": 2,
+   "score": 30,
+   "coverage": 100,
+   "confidence": "media",
+   "summary": "Demo",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": []
+  },
+  {
+   "id": "TST",
+   "name": "Testes",
+   "weight": 3,
+   "score": 10,
+   "coverage": 100,
+   "confidence": "media",
+   "summary": "Demo",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": []
+  },
+  {
+   "id": "UX",
+   "name": "UX",
+   "weight": 1,
+   "score": 50,
+   "coverage": 100,
+   "confidence": "media",
+   "summary": "Demo",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": []
+  },
+  {
+   "id": "OBS",
+   "name": "Observabilidade",
+   "weight": 2,
+   "score": 20,
+   "coverage": 100,
+   "confidence": "media",
+   "summary": "Demo",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": []
+  },
+  {
+   "id": "ESC",
+   "name": "Escalabilidade",
+   "weight": 1,
+   "score": null,
+   "coverage": 0,
+   "confidence": "n/a",
+   "summary": "Nao avaliada",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": []
+  },
+  {
+   "id": "MAN",
+   "name": "Manutencao",
+   "weight": 2,
+   "score": 50,
+   "coverage": 100,
+   "confidence": "media",
+   "summary": "Demo",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": []
+  },
+  {
+   "id": "DOC",
+   "name": "Documentacao",
+   "weight": 1,
+   "score": 30,
+   "coverage": 100,
+   "confidence": "media",
+   "summary": "Demo",
+   "skill_ids": [],
+   "finding_ids": [],
+   "controls": []
+  }
+ ],
+ "skills": [
+  {
+   "id": "security-audit",
+   "name": "Security Audit",
+   "status": "concluida",
+   "dimensions": [
+    "SEG"
+   ],
+   "raw_finding_ids": [
+    "R-001"
+   ],
+   "evidence_ids": [
+    "E-001"
+   ],
+   "limitations": []
+  },
+  {
+   "id": "architect-playbook-audit",
+   "name": "Architect Playbook Audit",
+   "status": "indisponivel",
+   "dimensions": [
+    "ARQ"
+   ],
+   "raw_finding_ids": [],
+   "evidence_ids": [],
+   "limitations": [
+    "skill nao encontrada no ambiente de teste"
+   ]
+  }
+ ],
+ "raw_findings": [
+  {
+   "id": "R-001",
+   "skill_id": "security-audit",
+   "title": "XSS demo",
+   "unique_id": "F-001",
+   "discarded": false
+  },
+  {
+   "id": "R-002",
+   "skill_id": "security-audit",
+   "title": "XSS demo (dup)",
+   "unique_id": "F-001",
+   "discarded": false
+  },
+  {
+   "id": "R-003",
+   "skill_id": "security-audit",
+   "title": "ruido",
+   "discarded": true,
+   "discard_reason": "fora de escopo demo"
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-001",
+   "title": "XSS refletido demo",
+   "severity": "high",
+   "status": "confirmado",
+   "confidence": "alta",
+   "dimension_id": "SEG",
+   "skill_ids": [
+    "security-audit"
+   ],
+   "raw_ids": [
+    "R-001",
+    "R-002"
+   ],
+   "method": "static",
+   "location": {
+    "path": "app/demo.js",
+    "line_start": 10,
+    "line_end": 12
+   },
+   "description": "innerHTML com entrada do usuario",
+   "root_cause": "ausencia de sanitizacao",
+   "technical_impact": "execucao de script",
+   "business_impact": "roubo de sessao",
+   "recommendation": "usar textContent",
+   "effort": {
+    "size": "S",
+    "basis": "fix localizado"
+   },
+   "evidence_ids": [
+    "E-001"
+   ],
+   "related_ids": [],
+   "acceptance_criteria": [
+    "payload demo nao executa"
+   ],
+   "required_tests": [
+    "teste unitario"
+   ],
+   "review": {
+    "independent": true,
+    "status": "confirmado",
+    "notes": [
+     "demo"
+    ]
+   },
+   "cwe": "CWE-79"
+  }
+ ],
+ "evidence": [
+  {
+   "id": "E-001",
+   "method": "static",
+   "path": "app/demo.js",
+   "line_start": 10,
+   "line_end": 12,
+   "snippet": "el.innerHTML = userInput",
+   "observed": "sink innerHTML com dado nao sanitizado"
+  }
+ ],
+ "stack": [
+  {
+   "layer": "frontend",
+   "technology": "vanilla JS",
+   "version": "-",
+   "evidence": "demo"
+  }
+ ],
+ "architecture": {
+  "components": [
+   "app"
+  ],
+  "boundaries": [],
+  "notes": "demo"
+ },
+ "metrics": {
+  "health_score": 42.6,
+  "severity": {
+   "critical": 0,
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "info": 0
+  },
+  "raw_total": 3,
+  "unique_total": 1,
+  "duplicate_total": 1,
+  "discarded_total": 1,
+  "active_total": 1,
+  "coverage": 86.7
+ },
+ "quality_gate": {
+  "policy_version": "1.0",
+  "status": "aprovado_com_ressalvas",
+  "reason": "sem criticos; alto confirmado exige ressalva",
+  "criteria": [
+   {
+    "criterion": "zero criticos confirmados",
+    "result": "ok"
+   }
+  ],
+  "blockers": [],
+  "exceptions": [
+   "F-001 corrigido na proxima sprint"
+  ]
+ },
+ "remediation": [
+  {
+   "id": "RM-001",
+   "phase": 0,
+   "objective": "sanitizar innerHTML",
+   "finding_ids": [
+    "F-001"
+   ],
+   "priority": "P0",
+   "effort": "S",
+   "status": "pendente"
+  }
+ ],
+ "history": [],
+ "validation": {
+  "tool": "validate-report.py",
+  "version": "1.0.0",
+  "ran_at": "2026-01-01T12:00:00Z",
+  "status": "pendente",
+  "errors": [],
+  "warnings": []
+ },
+ "correction_board_ref": "work/correction-board.json"
+}

@@ -1,0 +1,150 @@
+{
+  "catalog_version": "1.0",
+  "kit": "audit-kit",
+  "items": [
+    {
+      "id": "full-project-audit",
+      "kind": "skill",
+      "priority": "essencial",
+      "tracks": ["ALL"],
+      "desc": "Skill-mãe: orquestra auditoria 360°, gerador do dashboard HTML e Board Kanban",
+      "src": "vendored",
+      "path": "core/skills/full-project-audit",
+      "repo": "github:Rafaelmms/audit-kit",
+      "required": true,
+      "default": true
+    },
+    {
+      "id": "security-audit",
+      "kind": "skill",
+      "priority": "essencial",
+      "tracks": ["SEC"],
+      "desc": "Auditoria de segurança e vulnerabilidades com validação independente",
+      "src": "vendored",
+      "path": "core/skills/security-audit",
+      "repo": "https://github.com/cloudflare/security-audit-skill",
+      "default": true
+    },
+    {
+      "id": "supply-chain-risk-auditor",
+      "kind": "skill",
+      "priority": "essencial",
+      "tracks": ["SEC", "STK"],
+      "desc": "Risco de dependências, lockfiles e advisories de cadeia de suprimentos",
+      "src": "vendored",
+      "path": "core/skills/supply-chain-risk-auditor",
+      "repo": "https://github.com/trailofbits/skills",
+      "default": true
+    },
+    {
+      "id": "tech-debt-audit",
+      "kind": "skill",
+      "priority": "essencial",
+      "tracks": ["ARQ", "STK"],
+      "desc": "Dívida técnica, manutenibilidade e diagnóstico estático geral",
+      "src": "vendored",
+      "path": "core/skills/tech-debt-audit",
+      "repo": "https://github.com/ksimback/tech-debt-skill",
+      "default": true
+    },
+    {
+      "id": "improve-codebase-architecture",
+      "kind": "skill",
+      "priority": "essencial",
+      "tracks": ["ARQ"],
+      "desc": "Modularização, fronteiras, coesão e redução de acoplamento",
+      "src": "vendored",
+      "path": "core/skills/improve-codebase-architecture",
+      "repo": "https://github.com/mattpocock/skills",
+      "default": true
+    },
+    {
+      "id": "code-review-and-quality",
+      "kind": "skill",
+      "priority": "essencial",
+      "tracks": ["ENG"],
+      "desc": "Revisão de código multi-eixo e práticas de engenharia",
+      "src": "vendored",
+      "path": "core/skills/code-review-and-quality",
+      "repo": "https://github.com/addyosmani/agent-skills",
+      "default": true
+    },
+    {
+      "id": "performance-optimization",
+      "kind": "skill",
+      "priority": "essencial",
+      "tracks": ["ENG"],
+      "desc": "Diagnóstico de hot paths, consultas N+1, latência e Web Vitals",
+      "src": "vendored",
+      "path": "core/skills/performance-optimization",
+      "repo": "https://github.com/addyosmani/agent-skills",
+      "default": true
+    },
+    {
+      "id": "ci-cd-and-automation",
+      "kind": "skill",
+      "priority": "alta",
+      "tracks": ["INF"],
+      "desc": "Pipelines de entrega contínua, testes automatizados e quality gates",
+      "src": "vendored",
+      "path": "core/skills/ci-cd-and-automation",
+      "repo": "https://github.com/addyosmani/agent-skills",
+      "default": true
+    },
+    {
+      "id": "observability-and-instrumentation",
+      "kind": "skill",
+      "priority": "alta",
+      "tracks": ["INF"],
+      "desc": "Logs estruturados, métricas, tracing distribuído e alertas",
+      "src": "vendored",
+      "path": "core/skills/observability-and-instrumentation",
+      "repo": "https://github.com/addyosmani/agent-skills",
+      "default": true
+    },
+    {
+      "id": "accessibility-engineering",
+      "kind": "skill",
+      "priority": "alta",
+      "tracks": ["UX"],
+      "desc": "Auditoria de acessibilidade web, teclado, ARIA e WCAG 2.2 AA",
+      "src": "vendored",
+      "path": "core/skills/accessibility-engineering",
+      "repo": "https://github.com/addyosmani/agent-skills",
+      "default": true
+    },
+    {
+      "id": "architect-playbook-audit",
+      "kind": "skill",
+      "priority": "experimental",
+      "tracks": ["STK"],
+      "desc": "Playbook amplo de arquitetura e baseline estrutural de repositório",
+      "src": "vendored",
+      "path": "core/skills/architect-playbook-audit",
+      "repo": "https://github.com/CW-Codewalnut/repo-audit-skill",
+      "default": true
+    },
+    {
+      "id": "personas",
+      "kind": "personas",
+      "priority": "equipe",
+      "tracks": ["ALL"],
+      "desc": "Equipe de 7 personas (P01–P07: Maestro, Devs, UX, Reviewers) + modelos-personas.md",
+      "src": "vendored",
+      "path": "core/personas",
+      "repo": "github:Rafaelmms/audit-kit",
+      "default": true
+    },
+    {
+      "id": "openspec-bundle",
+      "kind": "openspec",
+      "priority": "opcional",
+      "tracks": ["SPEC"],
+      "desc": "13 skills openspec* + init no projeto + convenção AGENTS.md (entregas/pendências)",
+      "src": "vendored",
+      "path": "core/openspec",
+      "repo": "https://github.com/Fission-AI/OpenSpec",
+      "default": false
+    }
+  ]
+}

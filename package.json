@@ -1,0 +1,27 @@
+{
+  "name": "audit-kit",
+  "version": "0.1.0",
+  "description": "Auditoria técnica 360° instalável via npx — skills, personas, dashboard interativo, Board Kanban e OpenSpec",
+  "private": false,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "audit-kit": "bin/audit-kit.mjs"
+  },
+  "scripts": {
+    "assets:gen": "node scripts/gen-assets.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "files": [
+    "assets",
+    "bin",
+    "core",
+    "catalog.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {}
+}

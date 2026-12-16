@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0",
+  "harnesses": [
+    {
+      "id": "codex",
+      "label": "OpenAI Codex",
+      "global": {
+        "detect": "~/.codex",
+        "skills": "~/.codex/skills"
+      },
+      "project": {
+        "detect": ".codex",
+        "skills": ".codex/skills",
+        "create_default": false
+      }
+    },
+    {
+      "id": "claude",
+      "label": "Claude Code",
+      "global": {
+        "detect": "~/.claude",
+        "skills": "~/.claude/skills"
+      },
+      "project": {
+        "detect": ".claude",
+        "skills": ".claude/skills",
+        "create_default": true
+      }
+    },
+    {
+      "id": "agents",
+      "label": "Agents (padrão cross-harness)",
+      "global": {
+        "detect": "~/.agents",
+        "skills": "~/.agents/skills",
+        "personas": "~/.agents/personas",
+        "personas_models": "~/.agents/modelos-personas.md"
+      },
+      "project": {
+        "detect": ".agents",
+        "skills": ".agents/skills",
+        "personas": ".agents/personas",
+        "personas_models": ".agents/modelos-personas.md",
+        "create_default": true
+      }
+    },
+    {
+      "id": "devin",
+      "label": "Devin CLI",
+      "global": {
+        "detect": "~/.config/devin",
+        "skills": "~/.config/devin/skills"
+      },
+      "project": {
+        "detect": ".devin",
+        "skills": ".devin/skills",
+        "create_default": false
+      }
+    }
+  ]
+}

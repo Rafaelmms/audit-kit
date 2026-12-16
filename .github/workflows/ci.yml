@@ -1,0 +1,101 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-matrix:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validar JSONs e zero paths hardcoded
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            for (const f of [
+              "package.json",
+              "catalog.json",
+              "core/adapters/harnesses.json",
+              "core/skills/full-project-audit/references/skills-manifest.json"
+            ]) {
+              JSON.parse(fs.readFileSync(f, "utf8"));
+            }
+            console.log("All JSON manifests valid");
+          '
+          if grep -rn '/home/rafael-dev' bin core catalog.json package.json README.md; then
+            echo "Hardcoded local path detected!"
+            exit 1
+          fi
+
+      - name: Suíte de testes CLI (install global/projeto, OpenSpec, doctor, uninstall)
+        run: npm test
+
+      - name: Validar gerador e validador standalone no fixture demo
+        shell: bash
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: 'utf-8'
+        run: |
+          PY=$(command -v python3 || command -v python)
+          "$PY" core/skills/full-project-audit/scripts/generate-report.py \
+            --input core/skills/full-project-audit/tests/fixtures/demo-audit.json \
+            --board core/skills/full-project-audit/tests/fixtures/demo-board.json \
+            --output demo-ci-report.html
+          "$PY" core/skills/full-project-audit/scripts/validate-report.py \
+            --input core/skills/full-project-audit/tests/fixtures/demo-audit.json \
+            --board core/skills/full-project-audit/tests/fixtures/demo-board.json
+          rm -f demo-ci-report.html
+
+      - name: Verificar empacotamento (npm pack --dry-run)
+        run: npm pack --dry-run
+
+  assets-sync:
+    name: Assets SVG sincronizados
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Regenerar assets e confirmar zero drift
+        run: |
+          npm run assets:gen
+          git diff --exit-code assets/
+
+  gitleaks:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "projeto-demo",
+  "board_id": "BOARD-demo-20260101",
+  "revision": 1,
+  "audit_refs": [{"audit_id": "demo-20260101", "snapshot": "abc123demo"}],
+  "is_demo": true,
+  "tasks": [
+    {
+      "id": "COR-DEMO-001",
+      "title": "Sanitizar innerHTML do demo",
+      "audit_id": "demo-20260101",
+      "finding_ids": ["F-001"],
+      "remediation_ids": ["RM-001"],
+      "dimension_id": "SEG",
+      "severity": "high",
+      "priority": "P0",
+      "status": "backlog",
+      "order": 0,
+      "owner": null,
+      "owner_suggested": "time-demo",
+      "effort": {"hours_min": 2, "hours_max": 6, "basis": "fix localizado"},
+      "dependency_task_ids": [],
+      "blocked_reason": null,
+      "approval": {"status": "pending", "evidence_id": null},
+      "acceptance_criteria": ["payload demo nao executa"],
+      "required_tests": ["teste unitario"],
+      "execution_evidence_ids": [],
+      "validation": {"status": "pending", "evidence_ids": [], "reviewer": null, "reassessed_finding_ids": []},
+      "openspec_ref": null,
+      "issue_ref": null
+    }
+  ],
+  "event_log": [
+    {"at": "2026-01-01T12:00:00Z", "task_id": "COR-DEMO-001", "event": "criacao", "from": null, "to": "backlog", "actor": "maestro", "note": "inicializacao demo"}
+  ]
+}

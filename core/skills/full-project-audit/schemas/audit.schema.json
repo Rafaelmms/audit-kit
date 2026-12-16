@@ -1,0 +1,884 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "audit.schema.json",
+  "title": "audit-data.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "methodology_version",
+    "template_version",
+    "audit",
+    "dimensions",
+    "skills",
+    "raw_findings",
+    "findings",
+    "evidence",
+    "stack",
+    "metrics",
+    "quality_gate",
+    "remediation",
+    "history",
+    "validation",
+    "correction_board_ref"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "methodology_version": {
+      "type": "string"
+    },
+    "template_version": {
+      "type": "string"
+    },
+    "audit": {
+      "type": "object",
+      "required": [
+        "id",
+        "project",
+        "round",
+        "timestamp",
+        "snapshot",
+        "mode",
+        "status",
+        "scope",
+        "limitations"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "snapshot": {
+          "type": "object",
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "repository": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "environment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "files_analyzed": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "files_excluded": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "duration_seconds": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "diagnostico"
+          ]
+        },
+        "status": {
+          "enum": [
+            "em_execucao",
+            "concluida",
+            "inconclusivo",
+            "aprovado",
+            "aprovado_com_ressalvas",
+            "reprovado"
+          ]
+        },
+        "is_demo": {
+          "type": "boolean"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "dimensions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "weight",
+          "score",
+          "coverage",
+          "confidence",
+          "summary",
+          "controls",
+          "skill_ids",
+          "finding_ids"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "SEG",
+              "ARQ",
+              "STK",
+              "COD",
+              "PER",
+              "DB",
+              "DEP",
+              "INF",
+              "DSO",
+              "TST",
+              "UX",
+              "OBS",
+              "ESC",
+              "MAN",
+              "DOC"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "number"
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "coverage": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "confidence": {
+            "enum": [
+              "alta",
+              "media",
+              "baixa",
+              "desconhecida"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "controls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "description",
+                "weight",
+                "status",
+                "reason"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "weight": {
+                  "type": "number"
+                },
+                "status": {
+                  "enum": [
+                    "aprovado",
+                    "parcial",
+                    "reprovado",
+                    "nao_avaliado",
+                    "nao_aplicavel"
+                  ]
+                },
+                "evidence_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "skill_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "finding_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "raw_finding_ids",
+          "limitations",
+          "errors",
+          "evidence_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revision": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration_seconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "nao_iniciada",
+              "em_execucao",
+              "concluida",
+              "parcial",
+              "indisponivel",
+              "falhou",
+              "nao_aplicavel"
+            ]
+          },
+          "dimensions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "files_analyzed": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "controls_evaluated": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "raw_finding_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "raw_findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "skill_id",
+          "title",
+          "unique_id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "skill_id": {
+            "type": "string"
+          },
+          "dimension_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "unique_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "discarded": {
+            "type": "boolean"
+          },
+          "discard_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "findings.schema.json"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "method",
+          "path",
+          "source",
+          "observed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "snapshot": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "line_start": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "line_end": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "method": {
+            "enum": [
+              "static",
+              "dynamic",
+              "documental"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "snippet": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "observed": {
+            "type": "string"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "stack": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "category"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latest_verified": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "license": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "support": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maintenance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cves": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "compatibility": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "risk": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recommendation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "architecture": {
+      "type": "object",
+      "properties": {
+        "current_diagrams": {
+          "type": "array"
+        },
+        "proposed_diagrams": {
+          "type": "array"
+        },
+        "components": {
+          "type": "array"
+        },
+        "trust_boundaries": {
+          "type": "array"
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "required": [
+        "health_score",
+        "coverage",
+        "raw_total",
+        "unique_total",
+        "duplicate_total",
+        "discarded_total",
+        "active_total",
+        "severity"
+      ],
+      "properties": {
+        "health_score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "coverage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "raw_total": {
+          "type": "integer"
+        },
+        "unique_total": {
+          "type": "integer"
+        },
+        "duplicate_total": {
+          "type": "integer"
+        },
+        "discarded_total": {
+          "type": "integer"
+        },
+        "active_total": {
+          "type": "integer"
+        },
+        "severity": {
+          "type": "object",
+          "required": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "info"
+          ],
+          "properties": {
+            "critical": {
+              "type": "integer"
+            },
+            "high": {
+              "type": "integer"
+            },
+            "medium": {
+              "type": "integer"
+            },
+            "low": {
+              "type": "integer"
+            },
+            "info": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "correction_board_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "caminho relativo para audit/work/correction-board.json; null se ainda nao inicializado"
+    }
+  },
+  "quality_gate": {
+    "type": "object",
+    "required": [
+      "status",
+      "policy_version",
+      "criteria",
+      "exceptions",
+      "blockers",
+      "reason"
+    ],
+    "properties": {
+      "status": {
+        "enum": [
+          "aprovado",
+          "aprovado_com_ressalvas",
+          "reprovado",
+          "inconclusivo"
+        ]
+      },
+      "policy_version": {
+        "type": "string"
+      },
+      "criteria": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "exceptions": {
+        "type": "array"
+      },
+      "blockers": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "reason": {
+        "type": "string"
+      }
+    }
+  },
+  "remediation": {
+    "type": "array",
+    "items": {
+      "type": "object",
+      "required": [
+        "id",
+        "phase",
+        "objective",
+        "finding_ids",
+        "priority",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "phase": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "objective": {
+          "type": "string"
+        },
+        "justification": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "finding_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "priority": {
+          "type": "string"
+        },
+        "impact": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "effort": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "owner_suggested": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "acceptance_criteria": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "required_tests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "enum": [
+            "pendente",
+            "em_andamento",
+            "concluida",
+            "aceita",
+            "descartada"
+          ]
+        },
+        "expected_gain": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "history": {
+    "type": "array",
+    "items": {
+      "type": "object"
+    }
+  },
+  "validation": {
+    "type": "object",
+    "required": [
+      "status",
+      "errors",
+      "warnings"
+    ],
+    "properties": {
+      "status": {
+        "enum": [
+          "pendente",
+          "passou",
+          "falhou"
+        ]
+      },
+      "errors": {
+        "type": "array"
+      },
+      "warnings": {
+        "type": "array"
+      }
+    }
+  }
+}
