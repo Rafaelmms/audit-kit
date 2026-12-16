@@ -79,6 +79,269 @@
   --tip-shadow:0 10px 26px rgba(15,23,42,.14);
 }
 
+/* ===== Tema Pixel (identidade Spec-Driven Kit Monitor · limão #D4F53C sobre #0B0C09/#000, cantos chanfrados em degrau, sombra dither e fonte mono) ===== */
+[data-theme=pixel]{
+  --bg:#0B0C09;
+  --side-bg:#0F100C;
+  --surface:#151611;
+  --surface2:#1A1B16;
+  --surface-hover:#22241D;
+  --border:#2C2E26;
+  --border-strong:#3A3A3A;
+  --text:#F4F5EF;
+  --text-sec:#D0D3C5;
+  --muted:#9C9F91;
+  --faint:#686C5E;
+  --primary:#D4F53C;
+  --primary-hover:#E5FF5E;
+  --accent:#D4F53C;
+  --accent-ink:#10120A;
+  --ring:rgba(212,245,60,.65);
+
+  --ring-purple:#C084FC;
+  --ring-green:#4ADE80;
+  --ring-amber:#FACC15;
+  --ring-track:#1F2218;
+
+  --c-crit:#FF4D4D;
+  --c-high:#FF8A3D;
+  --c-med:#FACC15;
+  --c-low:#60A5FA;
+  --c-info:#9C9F91;
+  --c-ok:#4ADE80;
+
+  --t-crit-fg:#FF7A7A;--t-crit-bg:rgba(255,77,77,.16);
+  --t-high-fg:#FFA666;--t-high-bg:rgba(255,138,61,.16);
+  --t-med-fg:#FDE047;--t-med-bg:rgba(250,204,21,.16);
+  --t-low-fg:#93C5FD;--t-low-bg:rgba(96,165,250,.16);
+  --t-info-fg:#C5C8BA;--t-info-bg:rgba(156,159,145,.16);
+  --t-ok-fg:#4ADE80;--t-ok-bg:rgba(74,222,128,.16);
+
+  --px-dither:#3A3A3A;
+  --r:0px;
+  --r-lg:0px;
+  --sh-drawer:-6px 0 0 #000;
+  --tip-bg:#0F100C;
+  --tip-border:#D4F53C;
+  --tip-shadow:4px 4px 0 #3A3A3A;
+}
+[data-theme=pixel] body{
+  font-family:ui-monospace,"JetBrains Mono","Fira Code",SFMono-Regular,Menlo,Consolas,monospace;
+  background-color:var(--bg);
+  background-image:radial-gradient(#1A1C12 1px,transparent 0);
+  background-size:16px 16px;
+  letter-spacing:-.01em;
+}
+[data-theme=pixel] svg{shape-rendering:crispEdges;stroke-linecap:square;stroke-linejoin:miter}
+[data-theme=pixel] .side{
+  border-top:3px solid #D4F53C;
+  border-right:2px solid var(--border);
+  background:var(--side-bg);
+}
+[data-theme=pixel] .top{
+  border-top:3px solid #D4F53C;
+  border-bottom:2px solid var(--border);
+  background:rgba(15,16,12,.94);
+  backdrop-filter:none;
+}
+[data-theme=pixel] .foot{border-top:2px solid var(--border);background:var(--side-bg)}
+[data-theme=pixel] .brand-mark{
+  width:26px;
+  height:26px;
+  flex:0 0 26px;
+  background:#000;
+  border:2px solid #D4F53C;
+  color:#D4F53C;
+  box-shadow:2px 2px 0 #3A3A3A;
+}
+[data-theme=pixel] .brand-mark svg{width:15px;height:15px}
+[data-theme=pixel] .brand-name{letter-spacing:.03em;text-transform:uppercase;font-size:.78rem}
+[data-theme=pixel] .nav button.nav-item{
+  border-radius:0;
+  border:1px solid transparent;
+  font-size:.77rem;
+}
+[data-theme=pixel] .nav button.nav-item:hover{
+  background:var(--surface2);
+  border-color:var(--border);
+  color:var(--text);
+}
+[data-theme=pixel] .nav button.nav-item.on{
+  background:#1A1B16;
+  color:#D4F53C;
+  border-color:var(--border-strong);
+  border-left:3px solid #D4F53C;
+  font-weight:700;
+}
+/* Sombra "dither" deslocada (checkerboard 4px) — assinatura visual do Spec-Driven Kit */
+[data-theme=pixel] .card,
+[data-theme=pixel] .kpi,
+[data-theme=pixel] .bcol,
+[data-theme=pixel] .bcard,
+[data-theme=pixel] .docs-card,
+[data-theme=pixel] .docs-hero,
+[data-theme=pixel] .hist-card,
+[data-theme=pixel] .qg-blocker,
+[data-theme=pixel] .rem-phase,
+[data-theme=pixel] .air-final-verdict,
+[data-theme=pixel] .ui-dlg{
+  position:relative;
+  border:2px solid var(--border-strong);
+  border-radius:0;
+  box-shadow:none;
+}
+[data-theme=pixel] .qg-blocker{border-left:3px solid var(--c-crit)}
+[data-theme=pixel] .air-final-verdict{
+  border-color:#D4F53C;
+  background:#151611;
+  --px-dither:rgba(212,245,60,.5);
+}
+[data-theme=pixel] .card::after,
+[data-theme=pixel] .kpi::after,
+[data-theme=pixel] .bcol::after,
+[data-theme=pixel] .bcard::after,
+[data-theme=pixel] .docs-card::after,
+[data-theme=pixel] .docs-hero::after,
+[data-theme=pixel] .hist-card::after,
+[data-theme=pixel] .qg-blocker::after,
+[data-theme=pixel] .rem-phase::after,
+[data-theme=pixel] .air-final-verdict::after,
+[data-theme=pixel] .ui-dlg::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  transform:translate(6px,6px);
+  z-index:-1;
+  pointer-events:none;
+  background-image:conic-gradient(var(--px-dither) 25%,transparent 0 50%,var(--px-dither) 0 75%,transparent 0);
+  background-size:4px 4px;
+}
+[data-theme=pixel] .kpi:hover,
+[data-theme=pixel] .bcard:hover,
+[data-theme=pixel] .docs-card:hover,
+[data-theme=pixel] .hist-card:hover{
+  border-color:#D4F53C;
+  --px-dither:rgba(212,245,60,.55);
+}
+[data-theme=pixel] .kpi-l,
+[data-theme=pixel] th,
+[data-theme=pixel] .nav-section{
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+/* Cantos chanfrados em degrau de 3px — "pixel-chamfer" */
+[data-theme=pixel] .badge,
+[data-theme=pixel] .tag-dim,
+[data-theme=pixel] .gate,
+[data-theme=pixel] .qg-mini-chip,
+[data-theme=pixel] .conc-pill,
+[data-theme=pixel] .docs-cat,
+[data-theme=pixel] .docs-mode,
+[data-theme=pixel] .air-model-pill,
+[data-theme=pixel] .air-model-tag,
+[data-theme=pixel] .air-meta-tag,
+[data-theme=pixel] .bcol-h .n,
+[data-theme=pixel] .filter-badge{
+  border-radius:0;
+  clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));
+}
+[data-theme=pixel] .badge,
+[data-theme=pixel] .tag-dim,
+[data-theme=pixel] .gate{
+  border:1px solid currentColor;
+}
+[data-theme=pixel] .badge,
+[data-theme=pixel] .docs-mode-btn,
+[data-theme=pixel] .air-meta-btn,
+[data-theme=pixel] .air-model-opt,
+[data-theme=pixel] .air-radio,
+[data-theme=pixel] .air-radio::after,
+[data-theme=pixel] .air-picker-finding,
+[data-theme=pixel] .air-loading,
+[data-theme=pixel] .air-error,
+[data-theme=pixel] .drawer-ai-btn,
+[data-theme=pixel] .drawer-copy-btn,
+[data-theme=pixel] .ico-btn,
+[data-theme=pixel] .side-toggle,
+[data-theme=pixel] .dclose,
+[data-theme=pixel] .nav-search,
+[data-theme=pixel] .docs-search,
+[data-theme=pixel] .docs-cmd,
+[data-theme=pixel] .docs-copy-btn,
+[data-theme=pixel] .ui-dlg-input,
+[data-theme=pixel] .ui-tip,
+[data-theme=pixel] .ai-panel,
+[data-theme=pixel] .ai-fab,
+[data-theme=pixel] .ai-msg,
+[data-theme=pixel] .ai-send,
+[data-theme=pixel] .ai-sys-btn,
+[data-theme=pixel] .cselect-btn,
+[data-theme=pixel] .cselect-menu,
+[data-theme=pixel] .cselect-opt,
+[data-theme=pixel] .tbl-act,
+[data-theme=pixel] .b-actions>button,
+[data-theme=pixel] .snip,
+[data-theme=pixel] .empty-col,
+[data-theme=pixel] pre{
+  border-radius:0;
+}
+[data-theme=pixel] .ui-dlg,
+[data-theme=pixel] .ai-panel,
+[data-theme=pixel] .cselect-menu{
+  border:2px solid #D4F53C;
+  box-shadow:5px 5px 0 #262626;
+}
+[data-theme=pixel] .ui-tip{
+  border:2px solid #D4F53C;
+  box-shadow:4px 4px 0 #262626;
+}
+[data-theme=pixel] .drawer{border-left:2px solid #D4F53C}
+[data-theme=pixel] .ai-review-drawer{border-left:2px solid #D4F53C;border-right:2px solid var(--border-strong)}
+[data-theme=pixel] .ico-btn,
+[data-theme=pixel] .side-toggle,
+[data-theme=pixel] .dclose,
+[data-theme=pixel] .drawer-copy-btn,
+[data-theme=pixel] .drawer-ai-btn{
+  border-width:2px;
+}
+[data-theme=pixel] .ico-btn:hover,
+[data-theme=pixel] .side-toggle:hover,
+[data-theme=pixel] .dclose:hover{
+  border-color:#D4F53C;
+  color:#D4F53C;
+}
+/* High-contrast dark ink on #D4F53C Monitor Lime fills */
+[data-theme=pixel] .btn-export,
+[data-theme=pixel] .filter-badge,
+[data-theme=pixel] .fd-btn-pri,
+[data-theme=pixel] .ai-fab,
+[data-theme=pixel] .ai-user,
+[data-theme=pixel] .ai-send,
+[data-theme=pixel] .drawer-ai-btn:hover,
+[data-theme=pixel] .drawer-ai-btn.active,
+[data-theme=pixel] .docs-mode-btn.on{
+  color:var(--accent-ink);
+  font-weight:700;
+  border-color:#D4F53C;
+}
+[data-theme=pixel] .btn-export,
+[data-theme=pixel] .fd-btn-pri,
+[data-theme=pixel] .ai-fab{
+  box-shadow:3px 3px 0 #3A3A3A;
+}
+[data-theme=pixel] .ui-dlg-ok{
+  background:#D4F53C;
+  border:2px solid #D4F53C;
+  color:var(--accent-ink);
+  font-weight:700;
+  box-shadow:2px 2px 0 #3A3A3A;
+}
+[data-theme=pixel] .ui-dlg-ok:hover{background:#E5FF5E;border-color:#E5FF5E}
+[data-theme=pixel] .ai-cfg-row.sel .ai-cfg-ck svg{stroke:var(--accent-ink)}
+[data-theme=pixel] .air-model-pill{border:1px solid #D4F53C;color:#D4F53C;background:#1A1B16}
+[data-theme=pixel] .docs-cmd{border:1px solid var(--border-strong);background:#0F100C}
+[data-theme=pixel] .docs-cmd code{color:#D4F53C}
+
 /* Invisible-until-hover minimal scrollbars */
 html,body,.side,.bcol-c,.drawer,.board{scrollbar-width:none}
 ::-webkit-scrollbar{width:5px;height:5px}

@@ -39,7 +39,18 @@ npx --yes github:Rafaelmms/audit-kit install
 
 ![Entregáveis do audit-kit](assets/entregas.svg)
 
-- **Dashboard Interativo Offline (`audit/latest/report.html`):** Health Score (gauge), Quality Gate, radar de 15 dimensões, 23 seções navegáveis, drawer de evidências, exportação PDF e tema Dark/Light — arquivo único sem dependências externas.
+- **Dashboard Interativo Offline (`audit/latest/report.html`):** Health Score (gauge), Quality Gate, radar de 15 dimensões, 23 seções navegáveis, drawer de evidências, exportação PDF e três temas (`Escuro`, `Claro` e `Pixel` — estética pixel-art escura, mesma identidade do Monitor do spec-driven-kit; troque pelo botão de tema ou via `?theme=pixel`) — arquivo único sem dependências externas.
+
+<details>
+<summary><strong>Screenshots do tema Pixel</strong></summary>
+
+![Visão Geral — tema Pixel](assets/screenshots/monitor-pixel-visao-geral.png)
+![Saúde Técnica — tema Pixel](assets/screenshots/monitor-pixel-saude-tecnica.png)
+![Segundo parecer (IA) — tema Pixel](assets/screenshots/monitor-pixel-segundo-parecer.png)
+![Board de Correções — tema Pixel](assets/screenshots/monitor-pixel-kanban.png)
+![Comandos — tema Pixel](assets/screenshots/monitor-pixel-comandos.png)
+
+</details>
 - **Board de Correções (Kanban exclusivo):** 5 colunas (`Backlog` · `Prioridade Alta` · `Em andamento` · `Validação` · `Concluído`), busca/filtros, histórico auditável com confirmação de exclusão e importar/exportar estado JSON.
 - **Artefatos versionáveis (`audit/latest/`):** `audit-data.json` e `findings.json` (JSON Schema), `remediation-plan.md`, `coverage.md`, `stack-inventory.md`, `architecture.md` e `report.md`.
 - **Integração OpenSpec opcional (`--with-openspec`):** instala as 13 skills `openspec*`, prepara o projeto com `openspec init` e aplica a convenção `AGENTS.md` ligando achados aprovados a propostas especificadas.

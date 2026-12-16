@@ -232,14 +232,36 @@ function show(id){
   window.scrollTo({top:0,behavior:"instant"});
 }
 
+const THEMES=["dark","light","pixel"];
+const THEME_META={
+  dark:{
+    label:"Escuro",
+    next:"Claro",
+    svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'
+  },
+  light:{
+    label:"Claro",
+    next:"Pixel",
+    svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>'
+  },
+  pixel:{
+    label:"Pixel",
+    next:"Escuro",
+    svg:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="3" y="3" width="5" height="5"/><rect x="10" y="3" width="4" height="5"/><rect x="16" y="3" width="5" height="5"/><rect x="3" y="10" width="5" height="4"/><rect x="10" y="10" width="4" height="4"/><rect x="16" y="10" width="5" height="4"/><rect x="3" y="16" width="5" height="5"/><rect x="10" y="16" width="4" height="5"/><rect x="16" y="16" width="5" height="5"/></svg>'
+  }
+};
 const themeBtn=document.getElementById("theme");
 function syncThemeTip(){
-  const isDark=(document.documentElement.dataset.theme||"dark")==="dark";
-  themeBtn.dataset.tip=isDark?"Tema claro|Alternar aparência do sistema":"Tema escuro|Alternar aparência do sistema";
+  const cur=THEMES.includes(document.documentElement.dataset.theme)?document.documentElement.dataset.theme:"dark";
+  const m=THEME_META[cur];
+  themeBtn.innerHTML=m.svg;
+  themeBtn.setAttribute("aria-label",`Tema ${m.label} — alternar para ${m.next}`);
+  themeBtn.dataset.tip=`Tema ${m.label}|Clique para alternar para ${m.next} (Escuro · Claro · Pixel)`;
 }
 themeBtn.onclick=()=>{
   const r=document.documentElement;
-  const t=r.dataset.theme==="dark"?"light":"dark";
+  const cur=THEMES.includes(r.dataset.theme)?r.dataset.theme:"dark";
+  const t=THEMES[(THEMES.indexOf(cur)+1)%THEMES.length];
   r.classList.add("theme-swap");
   r.dataset.theme=t;
   const off=()=>r.classList.remove("theme-swap");
@@ -249,7 +271,12 @@ themeBtn.onclick=()=>{
   if(tipTarget===themeBtn)showTip(themeBtn);
   try{localStorage.setItem("audit-theme",t)}catch(e){}
 };
-try{const t=localStorage.getItem("audit-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{
+  const qp=new URLSearchParams(location.search).get("theme");
+  const saved=localStorage.getItem("audit-theme");
+  const init=THEMES.includes(qp)?qp:(THEMES.includes(saved)?saved:"dark");
+  document.documentElement.dataset.theme=init;
+}catch(e){}
 syncThemeTip();
 
 /* ---------- system themed tooltip ---------- */
@@ -575,14 +602,14 @@ function buildAreaChart(mode){
 
   const areaGrad=svgEl("linearGradient",{id:"nebulaAreaGrad",x1:"0",y1:"0",x2:"0",y2:"1"});
   areaGrad.append(
-    svgEl("stop",{offset:"0%","stop-color":"#259DF8","stop-opacity":"0.30"}),
-    svgEl("stop",{offset:"75%","stop-color":"#259DF8","stop-opacity":"0.06"}),
-    svgEl("stop",{offset:"100%","stop-color":"#259DF8","stop-opacity":"0.0"})
+    svgEl("stop",{offset:"0%",style:"stop-color:var(--accent);stop-opacity:0.30"}),
+    svgEl("stop",{offset:"75%",style:"stop-color:var(--accent);stop-opacity:0.06"}),
+    svgEl("stop",{offset:"100%",style:"stop-color:var(--accent);stop-opacity:0.0"})
   );
   const beamGrad=svgEl("linearGradient",{id:"nebulaBeamGrad",x1:"0",y1:"0",x2:"0",y2:"1"});
   beamGrad.append(
-    svgEl("stop",{offset:"0%","stop-color":"#4CB5FF","stop-opacity":"0.9"}),
-    svgEl("stop",{offset:"100%","stop-color":"#259DF8","stop-opacity":"0.08"})
+    svgEl("stop",{offset:"0%",style:"stop-color:var(--accent);stop-opacity:0.9"}),
+    svgEl("stop",{offset:"100%",style:"stop-color:var(--accent);stop-opacity:0.08"})
   );
   const glow=svgEl("filter",{id:"nebulaGlow",x:"-80%",y:"-80%",width:"260%",height:"260%"});
   glow.append(svgEl("feGaussianBlur",{stdDeviation:"4.5",result:"blur"}));
@@ -630,7 +657,7 @@ function buildAreaChart(mode){
   const areaD=`${lineD} L ${pts[pts.length-1].x.toFixed(1)} ${(PT+CH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(PT+CH).toFixed(1)} Z`;
 
   s.append(svgEl("path",{d:areaD,fill:"url(#nebulaAreaGrad)"}));
-  s.append(svgEl("path",{d:lineD,fill:"none",stroke:"#259DF8","stroke-width":"1.9","stroke-linejoin":"round","stroke-linecap":"round"}));
+  s.append(svgEl("path",{d:lineD,fill:"none",stroke:"var(--accent)","stroke-width":"2","stroke-linejoin":"round","stroke-linecap":"round"}));
 
   // X-axis dimension labels
   pts.forEach(p=>{
@@ -642,9 +669,9 @@ function buildAreaChart(mode){
   // Dynamic focus group (vertical beam + glowing halo + theme-aware tooltip card)
   const focusG=svgEl("g",{});
   const beam=svgEl("line",{stroke:"url(#nebulaBeamGrad)","stroke-width":"1.6"});
-  const haloOuter=svgEl("circle",{r:"14",fill:"rgba(37,157,248,0.20)"});
-  const haloMid=svgEl("circle",{r:"8.5",fill:"rgba(37,157,248,0.48)",filter:"url(#nebulaGlow)"});
-  const dotCore=svgEl("circle",{r:"4.5",fill:"#FFFFFF",stroke:"#259DF8","stroke-width":"2.2",filter:"url(#nebulaGlow)"});
+  const haloOuter=svgEl("circle",{r:"14",fill:"var(--accent)","fill-opacity":"0.20"});
+  const haloMid=svgEl("circle",{r:"8.5",fill:"var(--accent)","fill-opacity":"0.48",filter:"url(#nebulaGlow)"});
+  const dotCore=svgEl("circle",{r:"4.5",fill:"#FFFFFF",stroke:"var(--accent)","stroke-width":"2.2",filter:"url(#nebulaGlow)"});
 
   const tipBox=svgEl("rect",{rx:"7",ry:"7",fill:"var(--tip-bg)",stroke:"var(--tip-border)","stroke-width":"1"});
   const callTop=svgEl("text",{"text-anchor":"start",fill:"var(--muted)","font-size":"10","font-weight":"500"});
@@ -733,12 +760,12 @@ function buildRadar(){
   const scored=dims.map((d,i)=>d.score==null?null:{i,v:d.score/100}).filter(Boolean);
   if(scored.length>=3){
     const pts=scored.map(p=>{const a=-Math.PI/2+2*Math.PI*p.i/n;return `${(cx+R*p.v*Math.cos(a)).toFixed(1)},${(cy+R*p.v*Math.sin(a)).toFixed(1)}`}).join(" ");
-    s.append(svgEl("polygon",{points:pts,fill:"rgba(37,157,248,.22)",stroke:"#259DF8","stroke-width":"1.8"}));
+    s.append(svgEl("polygon",{points:pts,fill:"var(--accent)","fill-opacity":"0.20",stroke:"var(--accent)","stroke-width":"1.8"}));
     scored.forEach(p=>{
       const a=-Math.PI/2+2*Math.PI*p.i/n;
       const d=dims[p.i];
       const fCnt=(d.finding_ids||[]).length;
-      const dot=svgEl("circle",{cx:(cx+R*p.v*Math.cos(a)).toFixed(1),cy:(cy+R*p.v*Math.sin(a)).toFixed(1),r:"4",fill:"#fff",stroke:"#259DF8","stroke-width":"1.8",style:"cursor:pointer"});
+      const dot=svgEl("circle",{cx:(cx+R*p.v*Math.cos(a)).toFixed(1),cy:(cy+R*p.v*Math.sin(a)).toFixed(1),r:"4",fill:"#fff",stroke:"var(--accent)","stroke-width":"1.8",style:"cursor:pointer"});
       dot.dataset.tip=`${d.name} (${d.id})|Pontuação: ${d.score}/100 · ${fCnt} ${fCnt===1?"achado":"achados"}`;
       dot.addEventListener("click",()=>show("dim:"+d.id));
       s.append(dot);
