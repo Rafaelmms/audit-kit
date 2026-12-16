@@ -87,6 +87,8 @@ npx --yes github:Rafaelmms/audit-kit install \
 | `audit-kit serve` | Sobe `audit/latest/report.html` em uma porta local livre em `127.0.0.1` (`--open` abre no navegador) |
 | `audit-kit uninstall` | Remove de forma limpa apenas os artefatos gerenciados pelo `audit-kit` |
 
+> Referência completa de comandos, variações `npx`, flags e variáveis de ambiente: **[docs/COMANDOS.md](docs/COMANDOS.md)** (também disponível na aba **Comandos** dentro do próprio dashboard `report.html`).
+
 ---
 
 ## 4. Trilhas, skills, personas e multi-harness
