@@ -13,7 +13,7 @@
   },
   "scripts": {
     "assets:gen": "node scripts/gen-assets.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test"
   },
   "files": [
     "assets",

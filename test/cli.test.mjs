@@ -14,15 +14,15 @@ function mkTmp(prefix) {
 }
 
 function runCli(args, { env = {}, input = undefined, cwd = ROOT } = {}) {
+  const mergedEnv = { ...process.env, NO_COLOR: '1', ...env };
+  for (const [k, v] of Object.entries(mergedEnv)) {
+    if (v === undefined) delete mergedEnv[k];
+  }
   const res = spawnSync(process.execPath, [CLI, ...args], {
     cwd,
     input,
     encoding: 'utf8',
-    env: {
-      ...process.env,
-      NO_COLOR: '1',
-      ...env,
-    },
+    env: mergedEnv,
   });
   return res;
 }
