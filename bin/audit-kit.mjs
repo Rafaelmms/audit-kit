@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// audit-kit CLI — install | list | doctor | update | serve | uninstall
+// audit-kit CLI — install | list | doctor | update | rebuild | serve | uninstall
 // Zero deps, Node >= 18. Identidade visual da família Spec Monitor Kit (#D4F53C).
 
 import path from 'node:path';
@@ -23,6 +23,7 @@ import {
 } from './lib/engine.mjs';
 import { isDir, resolveHomeDir } from './lib/fs-utils.mjs';
 import { CancelledError, createPromptSession } from './lib/prompts.mjs';
+import { hasAuditDataset, rebuildProjectReport } from './lib/rebuild.mjs';
 import {
   createReportServer,
   DEFAULT_HOST,
@@ -60,6 +61,11 @@ function parseArgs(argv) {
     skipSelfTest: false,
     check: false,
     offline: false,
+    noRebuild: false,
+    skipValidate: false,
+    input: null,
+    output: null,
+    board: null,
     file: null,
     host: null,
     port: null,
@@ -83,6 +89,8 @@ function parseArgs(argv) {
     else if (a === '--skip-selftest') opts.skipSelfTest = true;
     else if (a === '--check') opts.check = true;
     else if (a === '--offline') opts.offline = true;
+    else if (a === '--no-rebuild') opts.noRebuild = true;
+    else if (a === '--skip-validate') opts.skipValidate = true;
     else if (a === '--open') opts.open = true;
     else if (a === '--no-open') opts.open = false;
     else if (a === '--all') opts.all = true;
@@ -109,6 +117,18 @@ function parseArgs(argv) {
       const val = a.includes('=') ? a.split('=').slice(1).join('=') : args[++i];
       if (!val) throw new CliError('Flag --harnesses exige uma lista separada por vírgula.', 2);
       opts.harnesses = val.split(',').map((s) => s.trim()).filter(Boolean);
+    } else if (a === '--input' || a.startsWith('--input=')) {
+      const val = a.includes('=') ? a.split('=').slice(1).join('=') : args[++i];
+      if (!val) throw new CliError('Flag --input exige o caminho do audit-data.json.', 2);
+      opts.input = path.resolve(val);
+    } else if (a === '--output' || a.startsWith('--output=')) {
+      const val = a.includes('=') ? a.split('=').slice(1).join('=') : args[++i];
+      if (!val) throw new CliError('Flag --output exige o caminho do report.html.', 2);
+      opts.output = path.resolve(val);
+    } else if (a === '--board' || a.startsWith('--board=')) {
+      const val = a.includes('=') ? a.split('=').slice(1).join('=') : args[++i];
+      if (!val) throw new CliError('Flag --board exige o caminho do correction-board.json.', 2);
+      opts.board = path.resolve(val);
     } else if (a === '--file' || a.startsWith('--file=')) {
       const val = a.includes('=') ? a.split('=').slice(1).join('=') : args[++i];
       if (!val) throw new CliError('Flag --file exige o caminho do report.html ou diretório.', 2);
@@ -142,7 +162,8 @@ function printHelp(version) {
   out(`  ${padVisible(c.limeBold('install'), 16)} ${c.ink('Instala skills, personas e OpenSpec (padrão, interativo)')}`);
   out(`  ${padVisible(c.limeBold('list'), 16)} ${c.ink('Lista o catálogo instalável (catalog.json) com trilhas e origens')}`);
   out(`  ${padVisible(c.limeBold('doctor'), 16)} ${c.ink('Audita instalação, harnesses, Python, OpenSpec e checa updates')}`);
-  out(`  ${padVisible(c.limeBold('update'), 16)} ${c.ink('Verifica novas releases no GitHub e atualiza preservando o manifesto')}`);
+  out(`  ${padVisible(c.limeBold('update'), 16)} ${c.ink('Verifica releases no GitHub, atualiza e regera audit/latest/report.html')}`);
+  out(`  ${padVisible(c.limeBold('rebuild'), 16)} ${c.ink('Regera audit/latest/report.html com o template mais recente sem reescanear')}`);
   out(`  ${padVisible(c.limeBold('serve'), 16)} ${c.ink('Sobe audit/latest/report.html em uma porta local livre (127.0.0.1)')}`);
   out(`  ${padVisible(c.limeBold('uninstall'), 16)} ${c.ink('Remove de forma limpa apenas artefatos gerenciados pelo audit-kit')}`);
   out('');
@@ -161,8 +182,10 @@ function printHelp(version) {
   out(`  ${padVisible(c.ink('--skip-selftest'), 28)} ${c.muted('Pula a execução do self-test Python ao final')}`);
   out(`  ${padVisible(c.ink('--json'), 28)} ${c.muted('Saída estruturada em JSON (list / doctor / update)')}`);
   out('');
-  out(`${c.white('Opções (update / serve / doctor):')}`);
+  out(`${c.white('Opções (update / rebuild / serve / doctor):')}`);
   out(`  ${padVisible(c.ink('--check'), 28)} ${c.muted('No update: apenas verifica se há nova versão, sem aplicar')}`);
+  out(`  ${padVisible(c.ink('--no-rebuild'), 28)} ${c.muted('No update: não regera audit/latest/report.html automaticamente')}`);
+  out(`  ${padVisible(c.ink('--input / --output / --board'), 28)} ${c.muted('No rebuild: caminhos explícitos do dataset, HTML e Kanban')}`);
   out(`  ${padVisible(c.ink('--offline'), 28)} ${c.muted('No doctor: pula a verificação de release no GitHub')}`);
   out(`  ${padVisible(c.ink('--port <num>'), 28)} ${c.muted(`No serve: porta fixa (padrão: porta livre a partir de ${DEFAULT_PORT})`)}`);
   out(`  ${padVisible(c.ink('--file <caminho>'), 28)} ${c.muted('No serve: caminho explícito para o report.html')}`);
@@ -591,13 +614,80 @@ async function cmdUpdate(meta, opts) {
     updated.push({ scope: t.scope, from: t.currentVersion, to: latest.version });
   }
 
+  const rebuilt = [];
+  if (!opts.noRebuild) {
+    const candidateDirs = new Set();
+    for (const t of toUpdate) {
+      if (t.scope === 'project' && t.projectDir) candidateDirs.add(path.resolve(t.projectDir));
+    }
+    if (projectDir) candidateDirs.add(path.resolve(projectDir));
+
+    for (const dir of candidateDirs) {
+      if (!hasAuditDataset(dir)) continue;
+      if (!opts.json) {
+        out('');
+        out(c.limeBold(`▸ Regerando audit/latest/report.html em ${dir} (${latest.tag})…`));
+      }
+      const rbArgs = ['rebuild', '--project', dir];
+      if (opts.dryRun) rbArgs.push('--dry-run');
+      if (opts.skipValidate) rbArgs.push('--skip-validate');
+      const rbRes = runTagInstall({ tag: latest.tag, installArgs: rbArgs });
+      if (!rbRes.ok) {
+        throw new CliError(`Falha ao regerar report.html em "${dir}" (exit ${rbRes.status}).`, rbRes.status || 1);
+      }
+      rebuilt.push({ projectDir: dir, reportPath: path.join(dir, 'audit', 'latest', 'report.html') });
+    }
+  }
+
   if (opts.json) {
-    out(JSON.stringify({ ...payload, updated }, null, 2));
+    out(JSON.stringify({ ...payload, updated, rebuilt }, null, 2));
     return 0;
   }
 
   out('');
-  out(renderDoneBar(`Atualização concluída (${latest.tag})`));
+  const suffix = rebuilt.length > 0 ? ` · ${rebuilt.length} relatório(s) regerado(s)` : '';
+  out(renderDoneBar(`Atualização concluída (${latest.tag}${suffix})`));
+  return 0;
+}
+
+function cmdRebuild(meta, opts) {
+  const projectDir = opts.project || process.cwd();
+  const res = rebuildProjectReport({
+    projectDir,
+    input: opts.input,
+    output: opts.output,
+    board: opts.board,
+    skipValidate: opts.skipValidate,
+    dryRun: opts.dryRun,
+  });
+
+  if (!res.rebuilt && res.reason === 'not-found') {
+    throw new CliError(
+      `Dataset não encontrado em "${res.inputPath}". Rode /full-project-audit primeiro ou informe --input <audit-data.json>.`,
+      1,
+    );
+  }
+
+  if (opts.json) {
+    out(JSON.stringify({ ok: true, version: meta.pkg.version, ...res }, null, 2));
+    return 0;
+  }
+
+  out(renderBanner(meta.pkg.version, 'rebuild — regerar relatório com o template atual'));
+  out('');
+  out(rail(`${c.white('Dataset:')}   ${c.ink(res.inputPath)}`));
+  out(rail(`${c.white('Board:')}     ${res.boardPath ? c.ink(res.boardPath) : c.muted('não encontrado (opcional)')}`));
+  out(rail(`${c.white('Saída:')}     ${c.limeBold(res.outputPath)}`));
+  if (res.dryRun) {
+    out(railEnd(c.dim(`Dry-run — nenhuma gravação realizada (${res.pythonVersion})`)));
+    out('');
+    out(renderDoneBar('Dry-run de rebuild concluído'));
+    return 0;
+  }
+  const kb = res.bytes.toLocaleString('pt-BR');
+  out(railEnd(c.dim(`Tamanho: ${kb} bytes · ${res.pythonVersion} · validação ${res.validation.skipped ? 'pulada' : 'OK'}`)));
+  out('');
+  out(renderDoneBar(`Relatório atualizado com template v${meta.pkg.version} — abra com: audit-kit serve`));
   return 0;
 }
 
@@ -704,10 +794,11 @@ async function main() {
   if (cmd === 'install') return await cmdInstall(meta, opts);
   if (cmd === 'doctor') return await cmdDoctor(meta, opts);
   if (cmd === 'update') return await cmdUpdate(meta, opts);
+  if (cmd === 'rebuild') return cmdRebuild(meta, opts);
   if (cmd === 'serve') return await cmdServe(meta, opts);
   if (cmd === 'uninstall') return await cmdUninstall(meta, opts);
 
-  throw new CliError(`Comando desconhecido: "${cmd}". Use: install | list | doctor | update | serve | uninstall`, 2);
+  throw new CliError(`Comando desconhecido: "${cmd}". Use: install | list | doctor | update | rebuild | serve | uninstall`, 2);
 }
 
 main()

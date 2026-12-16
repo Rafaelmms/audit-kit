@@ -377,3 +377,94 @@ test('serve: retorna erro orientativo quando audit/latest/report.html nao existe
     fs.rmSync(emptyProj, { recursive: true, force: true });
   }
 });
+
+test('rebuild: regera audit/latest/report.html com o template atual e falha se nao houver dataset', () => {
+  const fakeProj = mkTmp('rebuild-proj');
+  const emptyProj = mkTmp('rebuild-empty');
+  try {
+    const demo = path.join(ROOT, 'core', 'skills', 'full-project-audit', 'tests', 'fixtures', 'demo-audit.json');
+    const latestDir = path.join(fakeProj, 'audit', 'latest');
+    fs.mkdirSync(latestDir, { recursive: true });
+    fs.copyFileSync(demo, path.join(latestDir, 'audit-data.json'));
+    fs.writeFileSync(path.join(latestDir, 'report.html'), '<!-- old report -->');
+
+    const r = runCli(['rebuild', '--project', fakeProj, '--json']);
+    assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
+    const parsed = JSON.parse(r.stdout);
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.rebuilt, true);
+    assert.ok(parsed.bytes > 100000);
+    const html = fs.readFileSync(path.join(latestDir, 'report.html'), 'utf8');
+    assert.ok(html.includes('ai-review-drawer'));
+    assert.ok(html.includes('M20 13c0 5-3.5'));
+
+    const missing = runCli(['rebuild', '--project', emptyProj]);
+    assert.notEqual(missing.status, 0);
+    assert.match(missing.stderr, /Dataset não encontrado|full-project-audit/);
+  } finally {
+    fs.rmSync(fakeProj, { recursive: true, force: true });
+    fs.rmSync(emptyProj, { recursive: true, force: true });
+  }
+});
+
+test('update --yes: regera automaticamente audit/latest/report.html quando audit-data.json existe (e respeita --no-rebuild)', async () => {
+  const fakeHome = mkTmp('upd-rb-home');
+  const fakeProj = mkTmp('upd-rb-proj');
+  const mockServer = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      tag_name: 'v9.9.9',
+      name: 'v9.9.9',
+      body: '- Novo template',
+      html_url: 'https://github.com/Rafaelmms/audit-kit/releases/tag/v9.9.9',
+    }));
+  });
+  await new Promise((resolve) => mockServer.listen(0, '127.0.0.1', resolve));
+  const { port } = mockServer.address();
+  const mockUrl = `http://127.0.0.1:${port}/latest`;
+
+  try {
+    const inst = runCli(
+      ['install', '--scope', 'project', '--project', fakeProj, '--skills', 'security-audit', '--no-personas', '--yes', '--skip-selftest'],
+      { env: { AUDIT_KIT_HOME: fakeHome } },
+    );
+    assert.equal(inst.status, 0, inst.stderr);
+
+    const demo = path.join(ROOT, 'core', 'skills', 'full-project-audit', 'tests', 'fixtures', 'demo-audit.json');
+    const latestDir = path.join(fakeProj, 'audit', 'latest');
+    fs.mkdirSync(latestDir, { recursive: true });
+    fs.copyFileSync(demo, path.join(latestDir, 'audit-data.json'));
+    fs.writeFileSync(path.join(latestDir, 'report.html'), '<!-- stale-html -->');
+
+    const mp = manifestPathFor('project', { homeDir: fakeHome, projectDir: fakeProj });
+    const setOld = () => {
+      const m = JSON.parse(fs.readFileSync(mp, 'utf8'));
+      m.version = '0.0.1';
+      fs.writeFileSync(mp, JSON.stringify(m, null, 2));
+    };
+
+    // 1. Com --no-rebuild nao toca em report.html
+    setOld();
+    const rNoRb = await runCliAsync(
+      ['update', '--scope', 'project', '--project', fakeProj, '--yes', '--skip-selftest', '--no-rebuild'],
+      { env: { AUDIT_KIT_HOME: fakeHome, AUDIT_KIT_UPDATE_URL: mockUrl, AUDIT_KIT_UPDATE_BIN: CLI } },
+    );
+    assert.equal(rNoRb.status, 0, `${rNoRb.stdout}\n${rNoRb.stderr}`);
+    assert.equal(fs.readFileSync(path.join(latestDir, 'report.html'), 'utf8'), '<!-- stale-html -->');
+
+    // 2. Padrao (sem --no-rebuild) regera report.html automaticamente
+    setOld();
+    const rAuto = await runCliAsync(
+      ['update', '--scope', 'project', '--project', fakeProj, '--yes', '--skip-selftest'],
+      { env: { AUDIT_KIT_HOME: fakeHome, AUDIT_KIT_UPDATE_URL: mockUrl, AUDIT_KIT_UPDATE_BIN: CLI } },
+    );
+    assert.equal(rAuto.status, 0, `${rAuto.stdout}\n${rAuto.stderr}`);
+    const freshHtml = fs.readFileSync(path.join(latestDir, 'report.html'), 'utf8');
+    assert.notEqual(freshHtml, '<!-- stale-html -->');
+    assert.ok(freshHtml.includes('ai-review-drawer'));
+  } finally {
+    await new Promise((resolve) => mockServer.close(() => resolve()));
+    fs.rmSync(fakeHome, { recursive: true, force: true });
+    fs.rmSync(fakeProj, { recursive: true, force: true });
+  }
+});
