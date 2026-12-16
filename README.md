@@ -4,7 +4,7 @@
 
 **Auditoria técnica 360° instalável em qualquer ambiente com um único comando — skills, personas, dashboard interativo, Board Kanban e integração opcional com OpenSpec.**
 
-![audit-kit: v0.1.2](assets/badge-versao.svg)
+![audit-kit: v0.1.3](assets/badge-versao.svg)
 ![install: npx](assets/badge-npx.svg)
 ![node: >= 18](assets/badge-node.svg)
 ![deps: zero](assets/badge-deps.svg)
@@ -81,7 +81,9 @@ npx --yes github:Rafaelmms/audit-kit install \
 |---|---|
 | `audit-kit install` | Instala/atualiza skills, personas e módulo OpenSpec (global ou projeto) |
 | `audit-kit list` | Imprime a tabela completa do `catalog.json` (skills, trilhas, origens e defaults) |
-| `audit-kit doctor` | Audita a instalação atual, checa harnesses, Python, OpenSpec e executa o self-test |
+| `audit-kit doctor` | Audita a instalação atual, checa harnesses, Python, OpenSpec, self-test e avisa sobre novas releases |
+| `audit-kit update` | Verifica novas releases no GitHub (`--check` só consulta) e atualiza preservando o manifesto local |
+| `audit-kit serve` | Sobe `audit/latest/report.html` em uma porta local livre em `127.0.0.1` (`--open` abre no navegador) |
 | `audit-kit uninstall` | Remove de forma limpa apenas os artefatos gerenciados pelo `audit-kit` |
 
 ---
