@@ -1711,6 +1711,25 @@ svg text{font-family:inherit}
 }
 .saude-tools-btn:hover{border-color:var(--border-strong);color:var(--text)}
 
+/* ===== Pontuação (como a nota é calculada) ===== */
+.sc-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sc-step{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px}
+.sc-step b{display:block;font-size:.76rem;color:var(--accent);margin-bottom:4px}
+.sc-step p{margin:0;font-size:.72rem;color:var(--muted);line-height:1.55}
+.sc-formula{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.72rem;color:var(--muted);background:var(--surface2);border:1px dashed var(--border-strong);border-radius:var(--r);padding:9px 12px;margin-top:10px;line-height:1.6}
+.sc-formula b{color:var(--text)}
+.sc-ctrls{white-space:nowrap}
+.sc-dot{display:inline-block;width:8px;height:8px;border-radius:50%;vertical-align:1px}
+.sc-note{font-size:.72rem;color:var(--muted);line-height:1.6;border-left:2px solid var(--ring-amber);padding:2px 0 2px 12px;margin-top:12px}
+.sc-note b{color:var(--text)}
+.sc-band-strip{display:flex;gap:5px}
+.sc-band{flex:var(--w,1) 1 0;min-width:0;text-align:center;border:1px solid var(--border);border-radius:var(--r);padding:9px 4px;font-size:.68rem;color:var(--muted);border-top:3px solid var(--bc,var(--border))}
+.sc-band .rng{display:block;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.62rem;color:var(--faint);margin-bottom:3px}
+.sc-band.on{border-color:var(--bc,var(--accent));color:var(--text);box-shadow:0 0 0 1px var(--bc,var(--accent)) inset}
+.sc-band.on .rng{color:var(--bc)}
+.sc-here{display:block;margin-top:4px;font-weight:700;font-size:.72rem;color:var(--bc,var(--accent))}
+@media(max-width:900px){.sc-steps{grid-template-columns:1fr}.sc-band-strip{flex-wrap:wrap}.sc-band{flex-basis:30%}}
+
 /* ===== Icon-Only Export & Filter Trigger ===== */
 .btn-export-ico{
   width:34px;

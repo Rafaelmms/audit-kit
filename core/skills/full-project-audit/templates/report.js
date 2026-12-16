@@ -55,6 +55,7 @@ const ICON_PATHS={
   "book-open":'<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
   "terminal":'<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>',
   "copy":'<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  "calculator":'<rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>',
   "check":'<polyline points="20 6 9 17 4 12"/>'
 };
 
@@ -88,6 +89,7 @@ document.getElementById("f-snap").textContent="snapshot "+D.audit.snapshot.kind+
 const PRIMARY_NAV=[
   ["visao","Visão Geral","layout-dashboard"],
   ["saude","Saúde Técnica","heart-pulse"],
+  ["pontuacao","Pontuação","calculator"],
   ["achados","Achados","search"],
   ["gate","Quality Gate","badge-check"],
   ["remediacao","Remediação","hammer"],
@@ -118,6 +120,7 @@ const DIM_PLAIN={
 const NAV_TIP={
   visao:"Panorama da saúde do projeto: nota geral, achados e pontos de atenção.",
   saude:"Nota, cobertura e confiança da auditoria, dimensão a dimensão.",
+  pontuacao:"Como a nota é calculada: estados dos controles, pesos, fórmula e Quality Gate.",
   achados:"Lista completa dos problemas encontrados, com busca e detalhes.",
   gate:"Decisão de prontidão do projeto e os motivos da avaliação.",
   remediacao:"Plano de correção organizado em fases, do urgente ao backlog.",
@@ -1228,6 +1231,157 @@ function drawSaude(){
 sExpAll.onclick=()=>sList.querySelectorAll("details.saude-card").forEach(d=>d.open=true);
 sColAll.onclick=()=>sList.querySelectorAll("details.saude-card").forEach(d=>d.open=false);
 drawSaude();
+
+/* ============================================================
+   VIEW: PONTUAÇÃO (Como a nota é calculada)
+   ============================================================ */
+const vSc=mkView("pontuacao");
+{
+  const SC_VAL={aprovado:1,parcial:.5,reprovado:0};
+  const SC_BANDS=[[0,"Crítica","var(--c-crit)"],[20,"Insatisfatória","var(--c-high)"],[40,"Regular","var(--ring-amber)"],[60,"Boa","var(--c-info)"],[80,"Muito boa","var(--c-ok)"],[95,"Excelente","var(--accent)"]];
+  const bandOf=s=>{if(s==null)return -1;for(let i=SC_BANDS.length-1;i>=0;i--)if(s>=SC_BANDS[i][0])return i;return 0};
+  const bandLbl=s=>bandOf(s)<0?"N/A":SC_BANDS[bandOf(s)][1];
+  const bandCls=s=>{const b=bandOf(s);return b<0?"delta-ctx":b<2?"delta-neg":b===2?"delta-warn":"delta-pos"};
+  const pDims=DIM_ORDER.map(id=>dimById[id]).filter(Boolean);
+  const calcDim=d=>{
+    const ctrls=(d.controls||[]).filter(c=>c.status in SC_VAL);
+    const den=ctrls.reduce((a,c)=>a+(c.weight||0),0);
+    return den?Math.round(100*ctrls.reduce((a,c)=>a+(c.weight||0)*SC_VAL[c.status],0)/den):null;
+  };
+  const wSum=pDims.reduce((a,d)=>a+(d.score==null?0:(d.weight||1)),0);
+  const fSum=pDims.reduce((a,d)=>{const c=calcDim(d);return c==null?a:a+(d.weight||1)},0);
+  const fNum=pDims.reduce((a,d)=>{const c=calcDim(d);return c==null?a:a+(d.weight||1)*c},0);
+  const healthCalc=fSum?Math.round(10*fNum/fSum)/10:null;
+  const diffDims=pDims.filter(d=>{const c=calcDim(d);return c!=null&&d.score!=null&&Math.abs(d.score-c)>=3});
+  const pQG=D.quality_gate;
+
+  const pKpis=el("div","kpis");
+  pKpis.append(
+    mkKpi("calculator","Health Score",M.health_score==null?"N/A":M.health_score,"/100",bandLbl(M.health_score),bandCls(M.health_score),"nota geral registrada"),
+    mkKpi("chart-line","Se Fosse Só Fórmula",healthCalc==null?"N/A":healthCalc,"/100","Σ(nota calc. × peso) ÷ Σ pesos",healthCalc!=null&&M.health_score!=null?(healthCalc>M.health_score?"delta-pos":"delta-neg"):"delta-ctx","julgamento ajustou a nota"),
+    mkKpi("layers","Dimensões Avaliadas",pDims.filter(d=>d.score!=null).length,`de ${pDims.length}`,"score N/A sai do denominador","delta-ctx","sem nota = sem peso"),
+    mkKpi("triangle-alert","Divergência do Auditor",diffDims.length,diffDims.length===1?"dimensão":"dimensões","score registrado ≠ fórmula",diffDims.length?"delta-warn":"delta-pos","julgamento final, não bug")
+  );
+  vSc.append(pKpis);
+
+  /* --- Cadeia de cálculo --- */
+  const chCard=el("div","card");
+  chCard.append(el("h3",null,"Cadeia de cálculo",el("span","muted","do controle à nota geral")));
+  const steps=el("div","sc-steps");
+  [
+    ["1 · Estado do controle","cada controle vale 1 (aprovado), 0,5 (parcial) ou 0 (reprovado). Não avaliado e não aplicável ficam fora da conta — não valem zero."],
+    ["2 · Nota da dimensão","100 × Σ(peso × valor) ÷ Σ(pesos avaliados). Os pesos do catálogo são congelados antes da rodada."],
+    ["3 · Health Score","Σ(nota × peso da dimensão) ÷ Σ(pesos das dimensões avaliadas). Dimensão sem nota não entra no denominador."]
+  ].forEach(([t,d])=>{
+    const s=el("div","sc-step");
+    s.append(el("b",null,t),el("p",null,d));
+    steps.append(s);
+  });
+  chCard.append(steps);
+  const covF=el("div","sc-formula");
+  covF.append(document.createTextNode("cobertura = Σ pesos avaliados ÷ Σ pesos aplicáveis  ·  "),el("b",null,"cobertura ≠ nota"),document.createTextNode("  — mede quanto do catálogo foi verificado, não cobertura de testes."));
+  chCard.append(covF);
+  vSc.append(chCard);
+
+  /* --- Tabela por dimensão --- */
+  const tCard=el("div","card");
+  tCard.append(el("h3",null,"Dimensões: fórmula vs. nota registrada",el("span","muted","Δ = registrada − fórmula")));
+  const tw=el("div","tbl-scroll");
+  const t=el("table");
+  const thead=el("thead"),hh=el("tr");
+  ["Dimensão","Peso","Controles","Fórmula","Registrada","Δ","Faixa"].forEach(x=>hh.append(el("th",null,x)));
+  thead.append(hh);t.append(thead);
+  const tb=el("tbody");
+  pDims.forEach(d=>{
+    const r=el("tr");
+    r.dataset.id=d.id;
+    openable(r,()=>show("dim:"+d.id));
+    const tdDim=el("td");
+    tdDim.append(el("span","tag-dim",d.id),document.createTextNode(" "+(d.name||"")));
+    const tdW=el("td",null,String(d.weight==null?1:d.weight));
+    const tdC=el("td","sc-ctrls");
+    const counts={};
+    (d.controls||[]).forEach(c=>counts[c.status]=(counts[c.status]||0)+1);
+    [["reprovado","rep"],["parcial","par"],["aprovado","apr"],["nao_avaliado","n/a"],["nao_aplicavel","N/A"]].forEach(([st,ab])=>{
+      if(!counts[st])return;
+      const b=badge("ctrl-badge-"+st,`${counts[st]} ${ab}`);
+      b.style.marginRight="4px";
+      tdC.append(b);
+    });
+    if(!(d.controls||[]).length)tdC.append(el("span","muted","—"));
+    const calc=calcDim(d);
+    const tdF=el("td",null,calc==null?"N/A":String(calc));
+    const tdR=el("td");
+    tdR.append(el("b",null,d.score==null?"N/A":String(d.score)));
+    const tdD=el("td");
+    if(calc!=null&&d.score!=null){
+      const dv=d.score-calc;
+      tdD.append(el("span",dv===0?"muted":dv<0?"delta-neg":"delta-pos",dv===0?"=":((dv>0?"+":"")+dv)));
+    }else tdD.append(el("span","muted","—"));
+    const tdB=el("td");
+    const bi=bandOf(d.score);
+    if(bi>=0){
+      const dot=el("span","sc-dot");dot.style.background=SC_BANDS[bi][2];
+      tdB.append(dot,document.createTextNode(" "+bandLbl(d.score)));
+    }else tdB.append(el("span","muted","—"));
+    r.append(tdDim,tdW,tdC,tdF,tdR,tdD,tdB);
+    tb.append(r);
+  });
+  t.append(tb);tw.append(t);
+  tCard.append(tw);
+  if(diffDims.length){
+    const n=el("div","sc-note");
+    n.append(el("b",null,"Score ≠ fórmula em "+diffDims.length+(diffDims.length===1?" dimensão":" dimensões")+": "),document.createTextNode("a nota registrada é o julgamento final do auditor, que pondera a gravidade dos achados vinculados além da aritmética dos controles. A fórmula é a referência prescrita — o validador só exige score entre 0 e 100."));
+    tCard.append(n);
+  }
+  vSc.append(tCard);
+
+  /* --- Faixas do Health Score --- */
+  const bCard=el("div","card");
+  bCard.append(el("h3",null,"Faixas do Health Score",el("span","muted","valor não arredondado define a faixa")));
+  const strip=el("div","sc-band-strip");
+  const BAND_W=[20,20,20,20,15,5];
+  const cur=bandOf(M.health_score);
+  SC_BANDS.forEach(([lo,lab,col],i)=>{
+    const hi=i<SC_BANDS.length-1?SC_BANDS[i+1][0]:101;
+    const b=el("div","sc-band"+(i===cur?" on":""));
+    b.style.setProperty("--w",String(BAND_W[i]));
+    b.style.setProperty("--bc",col);
+    b.append(el("span","rng",`[${lo},${hi===101?"100]":hi+")"}`),document.createTextNode(lab));
+    if(i===cur)b.append(el("span","sc-here","◂ "+(M.health_score==null?"N/A":M.health_score)));
+    strip.append(b);
+  });
+  bCard.append(strip);
+  vSc.append(bCard);
+
+  /* --- Quality Gate: regra separada --- */
+  const gCard=el("div","card");
+  const gCls=pQG.status==="aprovado"?"delta-pos":pQG.status==="aprovado_com_ressalvas"?"delta-warn":"delta-neg";
+  gCard.append(el("h3",null,"Quality Gate — regra separada da nota",el("span","muted",GATE_PT[pQG.status]||pQG.status||"Inconclusivo")));
+  const gNote=el("p","sc-note");
+  gNote.style.borderColor="var(--accent)";
+  gNote.append(el("b",null,"Não é média — é política. "),document.createTextNode("Crítico confirmado em aberto = Reprovado, não importa o score. Controle obrigatório reprovado bloqueia; críticos potenciais não validados ou obrigatórios não avaliados → Inconclusivo; ressalvas exigem exceção formal."));
+  gCard.append(gNote);
+  const qcrit=(pQG.criteria||[]);
+  if(qcrit.length){
+    const cl=el("div","qg-crit-list");
+    qcrit.forEach(c=>{
+      const meta=classifyCriterion(c.result||c.status);
+      const row=el("div","qg-crit-row");
+      row.append(el("span","qg-crit-ico "+meta.kind,meta.sym));
+      const body=el("div","qg-crit-body");
+      const top=el("div","qg-crit-top");
+      top.append(el("span","qg-crit-name",niceCriterionTitle(c.criterion||c.id)),badge(meta.badge,meta.label));
+      body.append(top,el("div","qg-crit-res","Resultado apurado: "+String(c.result||c.status||"")));
+      row.append(body);
+      cl.append(row);
+    });
+    gCard.append(cl);
+  }
+  const gBtn=el("button","tbl-act","Abrir Quality Gate →");gBtn.type="button";gBtn.onclick=()=>show("gate");
+  gCard.append(gBtn);
+  vSc.append(gCard);
+}
 
 /* ============================================================
    VIEWS: DIMENSÕES (15)
