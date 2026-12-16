@@ -981,16 +981,37 @@ svg text{font-family:inherit}
 .pr-verdict-tone{margin:6px 0;color:var(--text-sec)}
 .pr-gate{margin:4px 0;font-size:.76rem;color:var(--muted)}
 .pr-counts{margin:8px 0 0;font-size:.78rem;color:var(--text-sec)}
-.pr-dim{margin-top:22px}
-.pr-dim-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:10px 14px;break-after:avoid}
-.pr-dim-name{font-size:1.3rem;font-weight:750;letter-spacing:-.02em}
-.pr-dim-score{display:inline-flex;align-items:center;font-size:.78rem;font-weight:700;padding:3px 11px;border-radius:999px;letter-spacing:.01em}
-.pr-dim-score.pr-score-crit{background:var(--t-crit-bg);color:var(--t-crit-fg)}
-.pr-dim-score.pr-score-warn{background:var(--t-med-bg);color:var(--t-med-fg)}
-.pr-dim-score.pr-score-ok{background:var(--t-ok-bg);color:var(--t-ok-fg)}
-.pr-dim-score.pr-score-na{background:var(--t-info-bg);color:var(--t-info-fg)}
-.pr-dim-n{margin-left:auto;font-size:.74rem;color:var(--muted);font-weight:600}
-.pr-dim-plain{font-size:.76rem;color:var(--muted);margin:6px 0 10px;break-after:avoid}
+.pr-dim{margin-top:28px}
+.pr-dim-h{display:flex;flex-direction:column;gap:0;border:1.5px solid var(--border-strong);border-left:6px solid var(--border-strong);border-radius:10px;background:var(--surface2);padding:14px 16px 12px;margin-bottom:12px;break-inside:avoid;break-after:avoid}
+.pr-dim-h.pr-band-crit{border-left-color:var(--c-crit)}
+.pr-dim-h.pr-band-warn{border-left-color:var(--c-med)}
+.pr-dim-h.pr-band-ok{border-left-color:var(--c-ok)}
+.pr-dim-h.pr-band-na{border-left-color:var(--c-info)}
+.pr-dim-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.pr-dim-ident{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.pr-dim-kicker{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.66rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pr-dim-name{font-size:1.45rem;font-weight:800;letter-spacing:-.025em;line-height:1.15;color:var(--text)}
+.pr-dim-score{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:8px;border:1px solid transparent;flex:none;line-height:1.1}
+.pr-dim-score-num{font-size:1.15rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pr-dim-score-den{font-size:.74rem;font-weight:600;opacity:.8;margin-left:1px}
+.pr-dim-score-sep{opacity:.45;font-weight:700}
+.pr-dim-score-lbl{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.pr-dim-score.pr-score-crit{background:var(--t-crit-bg);color:var(--t-crit-fg);border-color:var(--c-crit)}
+.pr-dim-score.pr-score-warn{background:var(--t-med-bg);color:var(--t-med-fg);border-color:var(--c-med)}
+.pr-dim-score.pr-score-ok{background:var(--t-ok-bg);color:var(--t-ok-fg);border-color:var(--c-ok)}
+.pr-dim-score.pr-score-na{background:var(--t-info-bg);color:var(--t-info-fg);border-color:var(--c-info)}
+.pr-dim-plain{font-size:.82rem;color:var(--text-sec);line-height:1.48;margin:9px 0 0}
+.pr-dim-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:11px;padding-top:9px;border-top:1px solid var(--border)}
+.pr-dim-meter{width:130px;height:6px;border-radius:999px;background:var(--ring-track);overflow:hidden;flex:none}
+.pr-dim-meter-fill{display:block;height:100%;border-radius:999px}
+.pr-dim-meter-fill.pr-score-crit{background:var(--c-crit)}
+.pr-dim-meter-fill.pr-score-warn{background:var(--c-med)}
+.pr-dim-meter-fill.pr-score-ok{background:var(--c-ok)}
+.pr-dim-meter-fill.pr-score-na{background:var(--c-info)}
+.pr-dim-n{display:inline-flex;align-items:center;font-size:.78rem;font-weight:750;color:var(--text);padding:2px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--border-strong);font-variant-numeric:tabular-nums}
+.pr-dim-sevs{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto}
+.pr-dim-sev-pill{font-size:.66rem;font-weight:700;padding:2px 7px;border-radius:999px;font-variant-numeric:tabular-nums}
+.pr-dim-note{font-size:.75rem;color:var(--muted);margin:0 0 8px;break-after:avoid}
 .pr-clean{font-size:.78rem;color:var(--t-ok-fg);margin:6px 0}
 .pr-ctrl-list{display:flex;flex-direction:column;gap:6px;margin:8px 0 2px}
 .pr-ctrl{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:7px 10px;break-inside:avoid}

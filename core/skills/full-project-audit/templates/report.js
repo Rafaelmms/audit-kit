@@ -2539,26 +2539,59 @@ if(prHost){
 
   const sortedPDims=DIM_ORDER.map(id=>dimById[id]).filter(Boolean)
     .sort((a,b)=>(a.score==null?999:a.score)-(b.score==null?999:b.score));
-  sortedPDims.forEach(d=>{
+  sortedPDims.forEach((d,idx)=>{
     const sec=el("section","pr-dim");
     const dFinds=active.filter(f=>f.dimension_id===d.id)
       .sort((a,b)=>(SEV_ORDER.indexOf(a.severity)-SEV_ORDER.indexOf(b.severity))||String(a.id).localeCompare(String(b.id)));
     const [hTxt]=healthMeta(d.score);
     const band=d.score==null?"na":d.score<20?"crit":d.score<100?"warn":"ok";
-    const dh=el("div","pr-dim-h");
-    dh.append(
-      el("span","pr-dim-name",d.name),
-      el("span","pr-dim-score pr-score-"+band,d.score==null?"Sem nota":`${d.score}/100 · ${hTxt}`),
-      el("span","pr-dim-n",`${dFinds.length} ${dFinds.length===1?"achado":"achados"}`)
+    const dh=el("div","pr-dim-h pr-band-"+band);
+
+    const topRow=el("div","pr-dim-top");
+    const ident=el("div","pr-dim-ident");
+    ident.append(
+      el("span","pr-dim-kicker",`DIMENSÃO ${String(idx+1).padStart(2,"0")} · ${d.id}`),
+      el("div","pr-dim-name",d.name)
     );
+    const scoreBox=el("div","pr-dim-score pr-score-"+band);
+    if(d.score==null){
+      scoreBox.append(el("span","pr-dim-score-lbl","Sem nota"));
+    } else {
+      const numWrap=el("span","pr-dim-score-num");
+      numWrap.append(document.createTextNode(String(d.score)),el("span","pr-dim-score-den","/100"));
+      scoreBox.append(numWrap,el("span","pr-dim-score-sep","·"),el("span","pr-dim-score-lbl",hTxt));
+    }
+    topRow.append(ident,scoreBox);
+    dh.append(topRow);
+
+    if(DIM_PLAIN[d.id])dh.append(el("p","pr-dim-plain",DIM_PLAIN[d.id]));
+
+    const metaRow=el("div","pr-dim-meta");
+    if(d.score!=null){
+      const meter=el("div","pr-dim-meter");
+      const fill=el("span","pr-dim-meter-fill pr-score-"+band);
+      fill.style.width=Math.max(0,Math.min(100,Number(d.score)||0))+"%";
+      meter.append(fill);
+      metaRow.append(meter);
+    }
+    metaRow.append(el("span","pr-dim-n",`${dFinds.length} ${dFinds.length===1?"achado":"achados"}`));
+    if(dFinds.length){
+      const sevWrap=el("div","pr-dim-sevs");
+      const sevCounts={critical:0,high:0,medium:0,low:0,info:0};
+      dFinds.forEach(f=>{if(sevCounts[f.severity]!=null)sevCounts[f.severity]++});
+      [["critical","crít."],["high","alt."],["medium","méd."],["low","baix."],["info","info"]].forEach(([sk,sl])=>{
+        if(sevCounts[sk])sevWrap.append(el("span","pr-dim-sev-pill pr-sev-"+sk,`${sevCounts[sk]} ${sl}`));
+      });
+      metaRow.append(sevWrap);
+    }
+    dh.append(metaRow);
     sec.append(dh);
-    if(DIM_PLAIN[d.id])sec.append(el("p","pr-dim-plain",DIM_PLAIN[d.id]));
     if(!dFinds.length){
       const ctrls=d.controls||[];
       if(!ctrls.length){
         sec.append(el("p","pr-clean","Nenhum problema encontrado nesta área."));
       } else {
-        sec.append(el("p","pr-dim-plain","Sem achados consolidados nesta dimensão — a nota vem do checklist de controles (evidências ligadas a achados de outras áreas):"));
+        sec.append(el("p","pr-dim-note","Sem achados consolidados nesta dimensão — a nota vem do checklist de controles (evidências ligadas a achados de outras áreas):"));
         const cl=el("div","pr-ctrl-list");
         ctrls.forEach(ct=>{
           const row=el("div","pr-ctrl");
