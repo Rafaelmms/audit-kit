@@ -86,7 +86,7 @@ export function padVisible(s, width) {
 
 // ------------------------------------------------------------ UI components
 
-export function renderBanner(version = '0.1.9', subtitle = 'instalador do processo de auditoria 360°') {
+export function renderBanner(version = '0.1.10', subtitle = 'instalador do processo de auditoria 360°') {
   const width = 68;
   const top = c.lime(`┌${'─'.repeat(width)}┐`);
   const bot = c.lime(`└${'─'.repeat(width)}┘`);
