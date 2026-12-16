@@ -3162,7 +3162,7 @@ syncFilterBtn();
       desc:"Permite digitar diretamente audit-kit update, audit-kit serve ou audit-kit rebuild sem o prefixo npx. Você continua podendo usar npx em qualquer máquina limpa.",
       cmds:[
         {lbl:"Instalar binário global no PATH via npm", raw:"npm i -g github:Rafaelmms/audit-kit"},
-        {lbl:"Rodar versão/tag fixa via npx (evita cache antigo)", raw:"npx --yes github:Rafaelmms/audit-kit#v0.1.6 install --scope global --yes"},
+        {lbl:"Rodar versão/tag fixa via npx (evita cache antigo)", raw:"npx --yes github:Rafaelmms/audit-kit#v0.1.7 install --scope global --yes"},
         {lbl:"Ver versão e ajuda completa do CLI", tpl:"{BIN} --help"}
       ]
     },
