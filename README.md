@@ -4,7 +4,7 @@
 
 **Auditoria técnica 360° instalável em qualquer ambiente com um único comando — skills, personas, dashboard interativo, Board Kanban e integração opcional com OpenSpec.**
 
-![audit-kit: v0.1.1](assets/badge-versao.svg)
+![audit-kit: v0.1.2](assets/badge-versao.svg)
 ![install: npx](assets/badge-npx.svg)
 ![node: >= 18](assets/badge-node.svg)
 ![deps: zero](assets/badge-deps.svg)
