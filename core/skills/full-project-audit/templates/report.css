@@ -507,6 +507,18 @@ button,input,select{font:inherit}
 .nav-score.sc-warn{color:var(--t-med-fg)}
 .nav-score.sc-ok{color:var(--t-ok-fg)}
 
+/* Category section headers in the sidebar */
+.nav-section{
+  font-size:.66rem;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  color:var(--faint);
+  padding:14px 8px 5px;
+  user-select:none;
+}
+.nav-section:first-child{padding-top:2px}
+
 /* Collapsible Dimensões group (matching Pinned Clusters) */
 .nav-group-btn{
   display:flex;

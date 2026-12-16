@@ -87,16 +87,21 @@ document.getElementById("f-snap").textContent="snapshot "+D.audit.snapshot.kind+
 
 /* ---------- navigation ---------- */
 const PRIMARY_NAV=[
+  ["@group","Resumo"],
   ["visao","Visão Geral","layout-dashboard"],
-  ["saude","Saúde Técnica","heart-pulse"],
   ["pontuacao","Pontuação","calculator"],
+  ["conclusao","Conclusão","circle-check"],
+  ["@group","Diagnóstico"],
+  ["saude","Saúde Técnica","heart-pulse"],
   ["achados","Achados","search"],
+  ["@dims"],
+  ["@group","Ação"],
   ["gate","Quality Gate","badge-check"],
   ["remediacao","Remediação","hammer"],
+  ["board","Board de Correções","kanban"],
+  ["@group","Referência"],
   ["skills","Skills e Agentes","bot"],
   ["historico","Histórico","history"],
-  ["conclusao","Conclusão","circle-check"],
-  ["board","Board de Correções","kanban"],
   ["docs","Comandos","terminal"]
 ];
 const DIM_ICONS={SEG:"shield",ARQ:"layers",STK:"package",COD:"braces",PER:"zap",DB:"database",DEP:"puzzle",INF:"server",DSO:"infinity",TST:"flask-conical",UX:"accessibility",OBS:"chart-line",ESC:"trending-up",MAN:"wrench",DOC:"file-text"};
@@ -150,17 +155,8 @@ function mkView(id){
 
 const critDimSet=new Set(active.filter(f=>f.severity==="critical").map(f=>f.dimension_id));
 
-function buildNav(){
-  navEl.innerHTML="";
-  PRIMARY_NAV.forEach(([id,label,ico])=>{
-    const b=el("button","nav-item"+(id===activeId?" on":""));
-    b.dataset.nav=id;
-    b.dataset.tip=label+"|"+(NAV_TIP[id]||"");
-    b.append(mkIcon(ico,"nav-ico"),el("span","nav-lab",label));
-    b.onclick=()=>show(id);
-    navEl.append(b);
-  });
-
+function dimsNav(){
+  const frag=document.createDocumentFragment();
   const grpBtn=el("button","nav-group-btn"+(dimsCollapsed?" collapsed":""));
   grpBtn.type="button";
   grpBtn.append(mkIcon("chev-down",""),el("span",null,"Dimensões ("+DIM_ORDER.filter(id=>dimById[id]).length+")"));
@@ -170,7 +166,7 @@ function buildNav(){
     grpBtn.classList.toggle("collapsed",dimsCollapsed);
     grpList.classList.toggle("collapsed",dimsCollapsed);
   };
-  navEl.append(grpBtn,grpList);
+  frag.append(grpBtn,grpList);
 
   const dims=DIM_ORDER.map(id=>dimById[id]).filter(Boolean);
   dims.forEach(d=>{
@@ -187,6 +183,21 @@ function buildNav(){
     }
     b.onclick=()=>show(id);
     grpList.append(b);
+  });
+  return frag;
+}
+
+function buildNav(){
+  navEl.innerHTML="";
+  PRIMARY_NAV.forEach(([id,label,ico])=>{
+    if(id==="@group"){navEl.append(el("div","nav-section",label));return}
+    if(id==="@dims"){navEl.append(dimsNav());return}
+    const b=el("button","nav-item"+(id===activeId?" on":""));
+    b.dataset.nav=id;
+    b.dataset.tip=label+"|"+(NAV_TIP[id]||"");
+    b.append(mkIcon(ico,"nav-ico"),el("span","nav-lab",label));
+    b.onclick=()=>show(id);
+    navEl.append(b);
   });
 }
 buildNav();
