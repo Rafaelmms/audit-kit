@@ -111,6 +111,11 @@ audit/
 └── history/<audit-id>/        # rodadas anteriores, mesmo layout
 ```
 
+**Visualização local (porta loopback):** após validar e gerar `audit/latest/report.html`, disponibilize o relatório em uma porta local livre em `127.0.0.1` para garantir persistência estável do Board Kanban (`localStorage`) e exportação PDF confiável:
+- Comando preferencial (escolhe automaticamente uma porta livre a partir da `8891`, somente `127.0.0.1`): `npx --yes github:Rafaelmms/audit-kit serve --project .` (em background quando o ambiente suportar processos persistentes).
+- Fallback caso `npx` não esteja disponível: `python3 -m http.server <porta-livre> --bind 127.0.0.1 --directory audit/latest`.
+- Nunca exponha o relatório em `0.0.0.0`. Informe na resposta final tanto a URL local (`http://127.0.0.1:<porta>/report.html`) quanto o caminho offline (`audit/latest/report.html`).
+
 **Aprovação humana:** apresente os entregáveis, os achados prioritários e as limitações. O usuário revisa os resultados e seleciona as melhorias que serão implementadas.
 
 **OpenSpec:** somente após autorização explícita, transforme as melhorias aprovadas em propostas (specs), tarefas ou issues. Não inicie nenhuma implementação automaticamente — a execução encerra com a entrega do diagnóstico.

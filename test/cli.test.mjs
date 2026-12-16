@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import http from 'node:http';
+import { spawn, spawnSync } from 'node:child_process';
+import { manifestPathFor } from '../bin/lib/engine.mjs';
+import { createReportServer, resolveReportTarget } from '../bin/lib/serve.mjs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -14,7 +17,7 @@ function mkTmp(prefix) {
 }
 
 function runCli(args, { env = {}, input = undefined, cwd = ROOT } = {}) {
-  const mergedEnv = { ...process.env, NO_COLOR: '1', ...env };
+  const mergedEnv = { ...process.env, NO_COLOR: '1', AUDIT_KIT_NO_UPDATE_CHECK: '1', ...env };
   for (const [k, v] of Object.entries(mergedEnv)) {
     if (v === undefined) delete mergedEnv[k];
   }
@@ -26,6 +29,23 @@ function runCli(args, { env = {}, input = undefined, cwd = ROOT } = {}) {
   });
   return res;
 }
+
+function runCliAsync(args, { env = {}, cwd = ROOT } = {}) {
+  const mergedEnv = { ...process.env, NO_COLOR: '1', AUDIT_KIT_NO_UPDATE_CHECK: '1', ...env };
+  for (const [k, v] of Object.entries(mergedEnv)) {
+    if (v === undefined) delete mergedEnv[k];
+  }
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [CLI, ...args], { cwd, env: mergedEnv });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => { stdout += d.toString(); });
+    child.stderr.on('data', (d) => { stderr += d.toString(); });
+    child.on('error', reject);
+    child.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+}
+
 
 test('list: exibe os 13 itens do catálogo e respeita TrueColor (#D4F53C) e NO_COLOR', () => {
   const plain = runCli(['list']);
@@ -224,5 +244,136 @@ test('fluxo interativo via stdin (escopo P + seleção de catálogo + OpenSpec)'
   } finally {
     fs.rmSync(fakeHome, { recursive: true, force: true });
     fs.rmSync(fakeProj, { recursive: true, force: true });
+  }
+});
+
+test('update --check, update --yes e doctor com mock de release no GitHub', async () => {
+  const fakeHome = mkTmp('upd-home');
+  const fakeProj = mkTmp('upd-proj');
+  let mockTag = 'v9.9.9';
+  const mockServer = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      tag_name: mockTag,
+      name: `${mockTag} — Release de teste`,
+      body: '## O que mudou\n- Novo comando update\n- Novo comando serve',
+      html_url: `https://github.com/Rafaelmms/audit-kit/releases/tag/${mockTag}`,
+      published_at: '2026-12-16T15:00:00Z',
+    }));
+  });
+  await new Promise((resolve) => mockServer.listen(0, '127.0.0.1', resolve));
+  const { port } = mockServer.address();
+  const mockUrl = `http://127.0.0.1:${port}/latest`;
+
+  try {
+    // 1. Install seletivo em project e reescrever manifesto com versao antiga 0.0.1
+    const inst = runCli(
+      ['install', '--scope', 'project', '--project', fakeProj, '--skills', 'security-audit', '--no-personas', '--yes', '--skip-selftest'],
+      { env: { AUDIT_KIT_HOME: fakeHome } },
+    );
+    assert.equal(inst.status, 0, `${inst.stdout}\n${inst.stderr}`);
+    const manifestPath = manifestPathFor('project', { homeDir: fakeHome, projectDir: fakeProj });
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    manifest.version = '0.0.1';
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+
+    // 2. update --check --json deve detectar 0.0.1 -> v9.9.9
+    const chk = await runCliAsync(['update', '--check', '--scope', 'project', '--project', fakeProj, '--json'], {
+      env: { AUDIT_KIT_HOME: fakeHome, AUDIT_KIT_UPDATE_URL: mockUrl },
+    });
+    assert.equal(chk.status, 0, `${chk.stdout}\n${chk.stderr}`);
+    const parsedChk = JSON.parse(chk.stdout);
+    assert.equal(parsedChk.updateAvailable, true);
+    assert.equal(parsedChk.latest.tag, 'v9.9.9');
+    assert.equal(parsedChk.targets[0].currentVersion, '0.0.1');
+
+    // 3. doctor com update check habilitado deve avisar sobre nova versao
+    const doc = await runCliAsync(['doctor', '--scope', 'project', '--project', fakeProj, '--json'], {
+      env: { AUDIT_KIT_HOME: fakeHome, AUDIT_KIT_NO_UPDATE_CHECK: undefined, AUDIT_KIT_UPDATE_URL: mockUrl },
+    });
+    assert.equal(doc.status, 0, `${doc.stdout}\n${doc.stderr}`);
+    const parsedDoc = JSON.parse(doc.stdout);
+    assert.equal(parsedDoc.update.updateAvailable, true);
+    assert.ok(parsedDoc.warnings.some((w) => w.includes('v9.9.9')));
+
+    // 4. update --yes executa re-instalacao preservando skills e --no-personas via AUDIT_KIT_UPDATE_BIN
+    const upd = await runCliAsync(['update', '--scope', 'project', '--project', fakeProj, '--yes', '--skip-selftest'], {
+      env: { AUDIT_KIT_HOME: fakeHome, AUDIT_KIT_UPDATE_URL: mockUrl, AUDIT_KIT_UPDATE_BIN: CLI },
+    });
+    assert.equal(upd.status, 0, `${upd.stdout}\n${upd.stderr}`);
+    const afterManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    assert.notEqual(afterManifest.version, '0.0.1');
+    assert.deepEqual(afterManifest.skills.sort(), ['full-project-audit', 'security-audit']);
+    assert.equal(afterManifest.personas, null);
+
+    // 5. Quando release == versao atual, update --check reporta atualizado
+    mockTag = `v${afterManifest.version}`;
+    const chk2 = await runCliAsync(['update', '--check', '--scope', 'project', '--project', fakeProj, '--json'], {
+      env: { AUDIT_KIT_HOME: fakeHome, AUDIT_KIT_UPDATE_URL: mockUrl },
+    });
+    assert.equal(chk2.status, 0, chk2.stderr);
+    assert.equal(JSON.parse(chk2.stdout).updateAvailable, false);
+  } finally {
+    await new Promise((resolve) => mockServer.close(() => resolve()));
+    fs.rmSync(fakeHome, { recursive: true, force: true });
+    fs.rmSync(fakeProj, { recursive: true, force: true });
+  }
+});
+
+test('serve: sobe audit/latest/report.html em 127.0.0.1, redireciona / e bloqueia path traversal', async () => {
+  const fakeProj = mkTmp('serve-proj');
+  const latestDir = path.join(fakeProj, 'audit', 'latest');
+  fs.mkdirSync(latestDir, { recursive: true });
+  fs.writeFileSync(path.join(latestDir, 'report.html'), '<!doctype html><h1>Audit OK</h1>');
+  fs.writeFileSync(path.join(latestDir, '.hidden'), 'secret');
+  fs.writeFileSync(path.join(fakeProj, 'outside.txt'), 'nope');
+
+  const target = resolveReportTarget({ projectDir: fakeProj });
+  assert.equal(target.entryFile, 'report.html');
+  assert.equal(target.rootDir, latestDir);
+
+  const srv = await createReportServer({ rootDir: target.rootDir, entryFile: target.entryFile, host: '127.0.0.1', port: 0, strictPort: false });
+  try {
+    assert.match(srv.url, /^http:\/\/127\.0\.0\.1:\d+\/report\.html$/);
+
+    // GET / -> 302 /report.html
+    const rRoot = await fetch(`http://127.0.0.1:${srv.port}/`, { redirect: 'manual' });
+    assert.equal(rRoot.status, 302);
+    assert.equal(rRoot.headers.get('location'), '/report.html');
+
+    // GET /report.html -> 200 + headers de seguranca
+    const rHtml = await fetch(srv.url);
+    assert.equal(rHtml.status, 200);
+    assert.match(rHtml.headers.get('content-type') || '', /text\/html/);
+    assert.equal(rHtml.headers.get('cache-control'), 'no-store');
+    assert.equal(rHtml.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(await rHtml.text(), /Audit OK/);
+
+    // Bloqueio de arquivo oculto e path traversal
+    const rHidden = await fetch(`http://127.0.0.1:${srv.port}/.hidden`);
+    assert.equal(rHidden.status, 403);
+    const travStatus = await new Promise((resolve, reject) => {
+      const req = http.request({ host: '127.0.0.1', port: srv.port, path: '/%2e%2e/%2e%2e/outside.txt' }, (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      });
+      req.on('error', reject);
+      req.end();
+    });
+    assert.equal(travStatus, 403);
+  } finally {
+    await srv.close();
+    fs.rmSync(fakeProj, { recursive: true, force: true });
+  }
+});
+
+test('serve: retorna erro orientativo quando audit/latest/report.html nao existe', () => {
+  const emptyProj = mkTmp('serve-empty');
+  try {
+    const r = runCli(['serve', '--project', emptyProj]);
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /Relatório não encontrado|full-project-audit/);
+  } finally {
+    fs.rmSync(emptyProj, { recursive: true, force: true });
   }
 });

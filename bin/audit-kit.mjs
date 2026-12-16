@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// audit-kit CLI — install | list | doctor | uninstall
+// audit-kit CLI — install | list | doctor | update | serve | uninstall
 // Zero deps, Node >= 18. Identidade visual da família Spec Monitor Kit (#D4F53C).
 
 import path from 'node:path';
@@ -23,6 +23,22 @@ import {
 } from './lib/engine.mjs';
 import { isDir, resolveHomeDir } from './lib/fs-utils.mjs';
 import { CancelledError, createPromptSession } from './lib/prompts.mjs';
+import {
+  createReportServer,
+  DEFAULT_HOST,
+  DEFAULT_PORT,
+  openInBrowser,
+  resolveReportTarget,
+} from './lib/serve.mjs';
+import {
+  buildInstallArgsFromManifest,
+  compareSemver,
+  fetchLatestRelease,
+  readInstalledManifests,
+  REPO_SLUG,
+  runTagInstall,
+  summarizeReleaseNotes,
+} from './lib/update.mjs';
 
 const out = (s = '') => process.stdout.write(s + '\n');
 const err = (s = '') => process.stderr.write(s + '\n');
@@ -42,6 +58,12 @@ function parseArgs(argv) {
     force: false,
     dryRun: false,
     skipSelfTest: false,
+    check: false,
+    offline: false,
+    file: null,
+    host: null,
+    port: null,
+    open: false,
     json: false,
     help: false,
     version: false,
@@ -59,6 +81,10 @@ function parseArgs(argv) {
     else if (a === '--force') opts.force = true;
     else if (a === '--dry-run') opts.dryRun = true;
     else if (a === '--skip-selftest') opts.skipSelfTest = true;
+    else if (a === '--check') opts.check = true;
+    else if (a === '--offline') opts.offline = true;
+    else if (a === '--open') opts.open = true;
+    else if (a === '--no-open') opts.open = false;
     else if (a === '--all') opts.all = true;
     else if (a === '--json') opts.json = true;
     else if (a === '--with-openspec') opts.withOpenspec = true;
@@ -67,8 +93,8 @@ function parseArgs(argv) {
     else if (a === '--no-personas') opts.personas = false;
     else if (a === '--scope' || a.startsWith('--scope=')) {
       const val = a.includes('=') ? a.split('=').slice(1).join('=') : args[++i];
-      if (!val || !['global', 'project', 'auto'].includes(val)) {
-        throw new CliError(`Valor inválido para --scope: "${val || ''}". Use global ou project.`, 2);
+      if (!val || !['global', 'project', 'auto', 'all'].includes(val)) {
+        throw new CliError(`Valor inválido para --scope: "${val || ''}". Use global, project ou all.`, 2);
       }
       opts.scope = val;
     } else if (a === '--project' || a.startsWith('--project=')) {
@@ -83,6 +109,21 @@ function parseArgs(argv) {
       const val = a.includes('=') ? a.split('=').slice(1).join('=') : args[++i];
       if (!val) throw new CliError('Flag --harnesses exige uma lista separada por vírgula.', 2);
       opts.harnesses = val.split(',').map((s) => s.trim()).filter(Boolean);
+    } else if (a === '--file' || a.startsWith('--file=')) {
+      const val = a.includes('=') ? a.split('=').slice(1).join('=') : args[++i];
+      if (!val) throw new CliError('Flag --file exige o caminho do report.html ou diretório.', 2);
+      opts.file = path.resolve(val);
+    } else if (a === '--host' || a.startsWith('--host=')) {
+      const val = a.includes('=') ? a.split('=').slice(1).join('=') : args[++i];
+      if (!val) throw new CliError('Flag --host exige um endereço IP ou hostname.', 2);
+      opts.host = val.trim();
+    } else if (a === '--port' || a.startsWith('--port=')) {
+      const val = a.includes('=') ? a.split('=').slice(1).join('=') : args[++i];
+      const num = Number.parseInt(val || '', 10);
+      if (!Number.isInteger(num) || num < 1 || num > 65535) {
+        throw new CliError(`Valor inválido para --port: "${val || ''}". Use um inteiro entre 1 e 65535.`, 2);
+      }
+      opts.port = num;
     } else {
       throw new CliError(`Opção desconhecida: "${a}". Rode "audit-kit --help" para ver o uso.`, 2);
     }
@@ -100,7 +141,9 @@ function printHelp(version) {
   out(`${c.white('Comandos:')}`);
   out(`  ${padVisible(c.limeBold('install'), 16)} ${c.ink('Instala skills, personas e OpenSpec (padrão, interativo)')}`);
   out(`  ${padVisible(c.limeBold('list'), 16)} ${c.ink('Lista o catálogo instalável (catalog.json) com trilhas e origens')}`);
-  out(`  ${padVisible(c.limeBold('doctor'), 16)} ${c.ink('Audita instalação, harnesses, Python, OpenSpec e roda self-test')}`);
+  out(`  ${padVisible(c.limeBold('doctor'), 16)} ${c.ink('Audita instalação, harnesses, Python, OpenSpec e checa updates')}`);
+  out(`  ${padVisible(c.limeBold('update'), 16)} ${c.ink('Verifica novas releases no GitHub e atualiza preservando o manifesto')}`);
+  out(`  ${padVisible(c.limeBold('serve'), 16)} ${c.ink('Sobe audit/latest/report.html em uma porta local livre (127.0.0.1)')}`);
   out(`  ${padVisible(c.limeBold('uninstall'), 16)} ${c.ink('Remove de forma limpa apenas artefatos gerenciados pelo audit-kit')}`);
   out('');
   out(`${c.white('Opções principais (install):')}`);
@@ -116,7 +159,14 @@ function printHelp(version) {
   out(`  ${padVisible(c.ink('--force'), 28)} ${c.muted('Sobrescreve modelos-personas.md mesmo se customizado')}`);
   out(`  ${padVisible(c.ink('--dry-run'), 28)} ${c.muted('Simula ações sem gravar arquivos')}`);
   out(`  ${padVisible(c.ink('--skip-selftest'), 28)} ${c.muted('Pula a execução do self-test Python ao final')}`);
-  out(`  ${padVisible(c.ink('--json'), 28)} ${c.muted('Saída estruturada em JSON (list / doctor)')}`);
+  out(`  ${padVisible(c.ink('--json'), 28)} ${c.muted('Saída estruturada em JSON (list / doctor / update)')}`);
+  out('');
+  out(`${c.white('Opções (update / serve / doctor):')}`);
+  out(`  ${padVisible(c.ink('--check'), 28)} ${c.muted('No update: apenas verifica se há nova versão, sem aplicar')}`);
+  out(`  ${padVisible(c.ink('--offline'), 28)} ${c.muted('No doctor: pula a verificação de release no GitHub')}`);
+  out(`  ${padVisible(c.ink('--port <num>'), 28)} ${c.muted(`No serve: porta fixa (padrão: porta livre a partir de ${DEFAULT_PORT})`)}`);
+  out(`  ${padVisible(c.ink('--file <caminho>'), 28)} ${c.muted('No serve: caminho explícito para o report.html')}`);
+  out(`  ${padVisible(c.ink('--open'), 28)} ${c.muted('No serve: abre automaticamente no navegador padrão')}`);
 }
 
 function cmdList(meta, opts) {
@@ -335,13 +385,39 @@ async function cmdInstall(meta, opts) {
   }
 }
 
-function cmdDoctor(meta, opts) {
+async function cmdDoctor(meta, opts) {
+  const homeDir = resolveHomeDir();
+  const projectDir = opts.project || process.cwd();
   const res = executeDoctor({
     adapters: meta.adapters,
     scope: opts.scope || 'auto',
-    homeDir: resolveHomeDir(),
-    projectDir: opts.project || process.cwd(),
+    homeDir,
+    projectDir,
   });
+
+  const skipCheck = opts.offline || process.env.AUDIT_KIT_NO_UPDATE_CHECK === '1';
+  if (!skipCheck) {
+    const latest = await fetchLatestRelease({ timeoutMs: 2500 });
+    if (latest.ok) {
+      const manifests = readInstalledManifests({ scope: opts.scope || 'auto', homeDir, projectDir })
+        .filter((m) => m.manifest && m.manifest.version);
+      const versions = manifests.length > 0 ? manifests.map((m) => m.manifest.version) : [meta.pkg.version];
+      const oldest = versions.sort(compareSemver)[0];
+      res.update = {
+        installedVersion: oldest,
+        latestVersion: latest.version,
+        latestTag: latest.tag,
+        updateAvailable: compareSemver(oldest, latest.version) < 0,
+      };
+      if (res.update.updateAvailable) {
+        res.warnings.push(
+          `Nova versão disponível: v${oldest} → ${latest.tag} (atualize com: npx --yes github:${REPO_SLUG} update)`,
+        );
+      } else {
+        res.checks.push({ ok: true, label: `Release GitHub: atualizado (${latest.tag})` });
+      }
+    }
+  }
 
   if (opts.json) {
     out(JSON.stringify(res, null, 2));
@@ -367,6 +443,204 @@ function cmdDoctor(meta, opts) {
   }
   out(`  ${c.redBold(`doctor: ${res.errors.length} error(s), ${res.warnings.length} warn(s)`)}`);
   return 1;
+}
+
+async function cmdUpdate(meta, opts) {
+  const homeDir = resolveHomeDir();
+  const projectDir = opts.project || process.cwd();
+  const scope = opts.scope || 'auto';
+  const latest = await fetchLatestRelease({ timeoutMs: 6000 });
+
+  if (!latest.ok) {
+    if (opts.json) {
+      out(JSON.stringify({ ok: false, error: latest.error }, null, 2));
+      return 1;
+    }
+    throw new CliError(`Não foi possível consultar a última release em ${REPO_SLUG}: ${latest.error}`, 1);
+  }
+
+  const installed = readInstalledManifests({ scope, homeDir, projectDir });
+  const targets = installed
+    .filter((entry) => entry.manifest)
+    .map((entry) => {
+      const cur = entry.manifest.version || '0.0.0';
+      const cmp = compareSemver(cur, latest.version);
+      return {
+        scope: entry.scope,
+        manifestPath: entry.manifestPath,
+        projectDir: entry.manifest.projectDir || null,
+        currentVersion: cur,
+        latestVersion: latest.version,
+        latestTag: latest.tag,
+        updateAvailable: cmp < 0,
+        manifest: entry.manifest,
+      };
+    });
+
+  const payload = {
+    ok: true,
+    cliVersion: meta.pkg.version,
+    latest: {
+      tag: latest.tag,
+      version: latest.version,
+      name: latest.name,
+      url: latest.htmlUrl,
+      publishedAt: latest.publishedAt,
+    },
+    targets: targets.map(({ manifest: _m, ...rest }) => rest),
+    updateAvailable: targets.length > 0
+      ? targets.some((t) => t.updateAvailable)
+      : compareSemver(meta.pkg.version, latest.version) < 0,
+    checkedOnly: Boolean(opts.check),
+  };
+
+  if (opts.json && opts.check) {
+    out(JSON.stringify(payload, null, 2));
+    return 0;
+  }
+
+  if (!opts.json) {
+    out(renderBanner(meta.pkg.version, opts.check ? 'update --check — verificar nova versão' : 'update — atualizar ferramenta local'));
+    out('');
+    out(rail(`${c.white('Repositório:')} ${c.ink(REPO_SLUG)}  ${c.dim('·')}  ${c.white('Última release:')} ${c.limeBold(latest.tag)}`));
+    if (targets.length === 0) {
+      const cmp = compareSemver(meta.pkg.version, latest.version);
+      out(railEnd(c.muted(`Nenhuma instalação local registrada (CLI atual: v${meta.pkg.version}).`)));
+      if (cmp < 0) {
+        out('');
+        out(`  ${c.yellowBold('!')} ${c.yellow(`Nova versão disponível: v${meta.pkg.version} → ${latest.tag}`)}`);
+      }
+      out('');
+      out(c.muted(`  Para instalar: npx --yes github:${REPO_SLUG}#${latest.tag} install`));
+      return 0;
+    }
+
+    for (const t of targets) {
+      const where = t.scope === 'project' ? `project (${t.projectDir || projectDir})` : `global (${homeDir})`;
+      const statusTxt = t.updateAvailable
+        ? c.yellowBold(`v${t.currentVersion} → ${latest.tag} (atualização disponível)`)
+        : c.okBold(`v${t.currentVersion} (atualizado)`);
+      out(rail(`${c.white(where)}: ${statusTxt}`));
+    }
+
+    const notes = summarizeReleaseNotes(latest.body);
+    if (payload.updateAvailable && notes.length > 0) {
+      out(rail(c.dim('Novidades:')));
+      for (const line of notes) out(rail(c.muted(`  ${line}`)));
+    }
+    out(railEnd(c.dim(latest.htmlUrl)));
+  }
+
+  const toUpdate = opts.force ? targets : targets.filter((t) => t.updateAvailable);
+
+  if (opts.check) {
+    if (!opts.json) {
+      out('');
+      if (payload.updateAvailable) {
+        out(`  ${c.limeBold('→')} ${c.ink(`Rode ${c.limeBold(`npx --yes github:${REPO_SLUG} update`)} para atualizar preservando suas configurações.`)}`);
+      } else {
+        out(renderDoneBar(`Tudo atualizado (${latest.tag})`));
+      }
+    }
+    return 0;
+  }
+
+  if (toUpdate.length === 0) {
+    if (opts.json) {
+      out(JSON.stringify({ ...payload, updated: [] }, null, 2));
+    } else {
+      out('');
+      out(renderDoneBar(`Tudo já está na versão mais recente (${latest.tag})`));
+    }
+    return 0;
+  }
+
+  const interactive = !opts.yes && !opts.json;
+  if (interactive) {
+    const prompt = createPromptSession();
+    try {
+      out('');
+      const go = await prompt.askYesNo(
+        `Atualizar ${toUpdate.length} instalação(ões) para ${latest.tag} preservando skills, personas e OpenSpec?`,
+        true,
+      );
+      if (!go) {
+        out(c.yellow('Atualização cancelada — nada alterado.'));
+        return 0;
+      }
+    } finally {
+      prompt.close();
+    }
+  }
+
+  const updated = [];
+  for (const t of toUpdate) {
+    const installArgs = buildInstallArgsFromManifest(t.manifest, {
+      force: opts.force,
+      dryRun: opts.dryRun,
+      skipSelfTest: opts.skipSelfTest,
+    });
+    if (!opts.json) {
+      out('');
+      out(c.limeBold(`▸ Atualizando escopo ${t.scope} para ${latest.tag}…`));
+    }
+    const res = runTagInstall({ tag: latest.tag, installArgs });
+    if (!res.ok) {
+      throw new CliError(`Falha ao atualizar escopo ${t.scope} para ${latest.tag} (exit ${res.status}).`, res.status || 1);
+    }
+    updated.push({ scope: t.scope, from: t.currentVersion, to: latest.version });
+  }
+
+  if (opts.json) {
+    out(JSON.stringify({ ...payload, updated }, null, 2));
+    return 0;
+  }
+
+  out('');
+  out(renderDoneBar(`Atualização concluída (${latest.tag})`));
+  return 0;
+}
+
+async function cmdServe(meta, opts) {
+  const projectDir = opts.project || process.cwd();
+  const host = opts.host || DEFAULT_HOST;
+  const preferredPort = opts.port || DEFAULT_PORT;
+  const strictPort = Boolean(opts.port);
+  const target = resolveReportTarget({ projectDir, file: opts.file });
+  const srv = await createReportServer({
+    rootDir: target.rootDir,
+    entryFile: target.entryFile,
+    host,
+    port: preferredPort,
+    strictPort,
+  });
+
+  if (opts.json) {
+    out(JSON.stringify({ url: srv.url, host: srv.host, port: srv.port, file: target.filePath }));
+  } else {
+    out(renderBanner(meta.pkg.version, 'serve — dashboard local de auditoria'));
+    out('');
+    out(rail(`${c.white('URL local:')}  ${c.limeBold(srv.url)}`));
+    out(rail(`${c.white('Arquivo:')}    ${c.ink(target.filePath)}`));
+    out(rail(`${c.white('Escuta:')}     ${c.muted(`${srv.host}:${srv.port} (somente loopback local)`)}`));
+    out(railEnd(c.dim('Cache-Control: no-store · Pressione Ctrl+C para encerrar')));
+  }
+
+  if (opts.open) {
+    openInBrowser(srv.url);
+  }
+
+  await new Promise((resolve) => {
+    const shutdown = () => {
+      srv.close().then(() => {
+        if (!opts.json) { out(''); out(c.muted('Servidor local encerrado.')); }
+        resolve();
+      });
+    };
+    process.once('SIGINT', shutdown);
+    process.once('SIGTERM', shutdown);
+  });
+  return 0;
 }
 
 async function cmdUninstall(meta, opts) {
@@ -428,10 +702,12 @@ async function main() {
 
   if (cmd === 'list') return cmdList(meta, opts);
   if (cmd === 'install') return await cmdInstall(meta, opts);
-  if (cmd === 'doctor') return cmdDoctor(meta, opts);
+  if (cmd === 'doctor') return await cmdDoctor(meta, opts);
+  if (cmd === 'update') return await cmdUpdate(meta, opts);
+  if (cmd === 'serve') return await cmdServe(meta, opts);
   if (cmd === 'uninstall') return await cmdUninstall(meta, opts);
 
-  throw new CliError(`Comando desconhecido: "${cmd}". Use: install | list | doctor | uninstall`, 2);
+  throw new CliError(`Comando desconhecido: "${cmd}". Use: install | list | doctor | update | serve | uninstall`, 2);
 }
 
 main()
