@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.join(ROOT, 'assets');
+const PKG_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 // Spec Monitor Kit — Monitor Limão signature palette
@@ -211,7 +212,7 @@ function makeBadge(file, label, value, color) {
   fs.writeFileSync(path.join(OUT_DIR, file), svg);
 }
 
-makeBadge('badge-versao.svg', 'audit-kit', 'v0.1.0', C.lime);
+makeBadge('badge-versao.svg', 'audit-kit', `v${PKG_VERSION}`, C.lime);
 makeBadge('badge-npx.svg', 'install', 'npx', C.lime);
 makeBadge('badge-node.svg', 'node', '>= 18', C.ok);
 makeBadge('badge-deps.svg', 'deps', 'zero', C.ok);
@@ -307,7 +308,7 @@ makeBadge('badge-skills.svg', 'skills', '11 + openspec', C.blue);
   // Banner inside terminal
   parts.push(`<rect x="${lx}" y="${y - 14}" width="640" height="44" fill="${C.panel}" stroke="${C.lime}" stroke-width="2"/>`);
   parts.push(txt(lx + 14, y + 6, '◆  AUDIT-KIT', { size: 15, fill: C.lime, bold: true }));
-  parts.push(txt(lx + 150, y + 6, 'v0.1.0  ·  instalador do processo de auditoria 360°', { size: 13, fill: C.ink2 }));
+  parts.push(txt(lx + 150, y + 6, `v${PKG_VERSION}  ·  instalador do processo de auditoria 360°`, { size: 13, fill: C.ink2 }));
   parts.push(txt(lx + 14, y + 22, '   Zero deps · Multi-harness · Dashboard + Kanban + OpenSpec', { size: 11.5, fill: C.muted }));
   y += 48;
 
