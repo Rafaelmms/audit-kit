@@ -3414,24 +3414,57 @@ const aiFab=document.getElementById("ai-fab"),aiPanel=document.getElementById("a
 const AI_MSGS=[];
 let aiCtx=null,aiTypingEl=null,aiModelSel=null,aiModelsCache=null;
 
+function normalizeChatModelId(id){
+  return String(id||"").trim().replace(/:batch$/i,"");
+}
+function isChatCompatibleModel(m){
+  if(!m||!m.id)return false;
+  if(/:batch$/i.test(m.id))return false;
+  if(Array.isArray(m.endpoints)&&m.endpoints.length&&!m.endpoints.includes("/api/v1/chat/completions"))return false;
+  const outMod=m.architecture&&m.architecture.output_modalities;
+  if(Array.isArray(outMod)&&outMod.length&&!outMod.includes("text"))return false;
+  return true;
+}
+function extractChoiceText(resp){
+  const ch=resp&&resp.choices&&resp.choices[0];
+  const msg=ch&&ch.message;
+  if(!msg)return "";
+  const c=msg.content;
+  if(typeof c==="string")return c.trim();
+  if(Array.isArray(c)){
+    return c.map(p=>typeof p==="string"?p:(p&&typeof p.text==="string"?p.text:"")).join("").trim();
+  }
+  return "";
+}
+
 async function aiFetchModels(key){
-  const r=await fetch("https://openrouter.ai/api/v1/models",{headers:key?{"Authorization":"Bearer "+key}:{}});
+  const r=await fetch("https://openrouter.ai/api/v1/models",{headers:key?{"Authorization":"Bearer "+String(key).trim()}:{}});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
   const paid=[],free=[],promo=[];
+  let skipped=0;
   (j.data||[]).forEach(m=>{
-    const p=m.pricing||{},it={id:m.id,name:m.name||m.id,in:Number(p.prompt)||0,out:Number(p.completion)||0};
+    if(!isChatCompatibleModel(m)){skipped++;return}
+    const p=m.pricing||{},sp=Array.isArray(m.supported_parameters)?m.supported_parameters:null,it={id:m.id,name:m.name||m.id,in:Number(p.prompt)||0,out:Number(p.completion)||0,noTemp:!!(sp&&!sp.includes("temperature"))};
     if(it.in===0&&it.out===0)free.push(it);
     else if(Array.isArray(p.overrides)&&p.overrides.length)promo.push(it);
     else paid.push(it);
   });
-  return{paid,free,promo};
+  return{paid,free,promo,skipped};
 }
 function aiModelName(id){
+  const nid=normalizeChatModelId(id);
   const all=aiModelsCache?[...aiModelsCache.paid,...aiModelsCache.free,...aiModelsCache.promo]
     :AI_MODELS.filter(m=>m[0]!=="__custom__").map(([id,name])=>({id,name}));
-  const f=all.find(m=>m.id===id);
-  return f?f.name:id;
+  const f=all.find(m=>m.id===nid||m.id===id);
+  return f?f.name:(nid||id);
+}
+function modelSupportsTemp(id){
+  if(!aiModelsCache)return true;
+  const nid=normalizeChatModelId(id);
+  const all=[...aiModelsCache.paid,...aiModelsCache.free,...aiModelsCache.promo];
+  const f=all.find(m=>m.id===nid||m.id===id);
+  return !(f&&f.noTemp);
 }
 function fmtMPrice(m){
   if(m.in==null||m.out==null)return"";
@@ -3439,13 +3472,42 @@ function fmtMPrice(m){
   const v=m.out*1e6;return"$"+(v<1?v.toFixed(3):v.toFixed(2))+"/M";
 }
 
-function aiCfg(){try{return JSON.parse(localStorage.getItem(AI_LSKEY)||"null")}catch(e){return null}}
-function aiSaveCfg(c){localStorage.setItem(AI_LSKEY,JSON.stringify(c))}
+function aiCfg(){
+  try{
+    const c=JSON.parse(localStorage.getItem(AI_LSKEY)||"null");
+    if(!c||typeof c!=="object")return null;
+    let changed=false;
+    const rawList=Array.isArray(c.models)?c.models:[];
+    const cleanList=[];
+    rawList.forEach(m=>{
+      const nm=normalizeChatModelId(m);
+      if(nm!==m)changed=true;
+      if(nm&&nm!=="__custom__"&&!cleanList.includes(nm))cleanList.push(nm);
+    });
+    const cleanModel=normalizeChatModelId(c.model);
+    if(cleanModel!==String(c.model||"").trim())changed=true;
+    const next={key:String(c.key||"").trim(),model:cleanModel||(cleanList[0]||""),models:cleanList.length?cleanList:(cleanModel?[cleanModel]:[])};
+    if(changed&&next.key)localStorage.setItem(AI_LSKEY,JSON.stringify(next));
+    return next;
+  }catch(e){return null}
+}
+function aiSaveCfg(c){
+  const list=[];
+  (Array.isArray(c.models)?c.models:[]).forEach(m=>{
+    const nm=normalizeChatModelId(m);
+    if(nm&&nm!=="__custom__"&&!list.includes(nm))list.push(nm);
+  });
+  const model=normalizeChatModelId(c.model)||(list[0]||"");
+  if(model&&!list.includes(model))list.unshift(model);
+  localStorage.setItem(AI_LSKEY,JSON.stringify({key:String(c.key||"").trim(),model,models:list}));
+}
 function aiClearCfg(){localStorage.removeItem(AI_LSKEY)}
 function onAiModelPick(v){
   if(v==="__cfg__"||v==="__custom__"){openAiCfg();syncAiState();return}
   const c=aiCfg()||{};
-  aiSaveCfg({key:c.key||"",model:v||"",models:c.models&&c.models.length?c.models:(v?[v]:[])});
+  const nm=normalizeChatModelId(v);
+  if(nm)aiReviewLastModel=nm;
+  aiSaveCfg({key:c.key||"",model:nm||"",models:c.models&&c.models.length?c.models:(nm?[nm]:[])});
   syncAiState();
 }
 
@@ -3495,27 +3557,39 @@ function aiSys(){
 async function aiCall(cfg,messages,maxTokens){
   const ctrl=new AbortController();
   const to=setTimeout(()=>ctrl.abort(),60000);
-  try{
+  const model=normalizeChatModelId(cfg.model);
+  const send=async(withTemp)=>{
+    const payload={model,messages,max_tokens:maxTokens||800};
+    if(withTemp)payload.temperature=0.3;
     const r=await fetch("https://openrouter.ai/api/v1/chat/completions",{
       method:"POST",
       signal:ctrl.signal,
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+String(cfg.key||"").trim(),"HTTP-Referer":(location.origin&&location.origin!=="null"?location.origin:"http://localhost"),"X-Title":"Audit Monitor"},
-      body:JSON.stringify({model:cfg.model,messages,temperature:0.3,max_tokens:maxTokens||800})
+      body:JSON.stringify(payload)
     });
     const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
-    return j;
+    return{ok:r.ok,status:r.status,j};
+  };
+  try{
+    const tryTemp=modelSupportsTemp(model);
+    let res=await send(tryTemp);
+    if(!res.ok&&tryTemp&&res.status===400&&/temperature/i.test(String((res.j.error&&res.j.error.message)||""))){
+      res=await send(false);
+    }
+    if(!res.ok)throw new Error((res.j.error&&res.j.error.message)||("HTTP "+res.status));
+    return res.j;
   }finally{clearTimeout(to)}
 }
 function aiErr(e){
   if(e&&e.name==="AbortError")return "tempo esgotado. Tente novamente.";
   const m=String((e&&e.message)||e);
   if(/401|unauthor/i.test(m))return "API key inválida ou revogada.";
-  if(/404|model|not found/i.test(m))return "modelo indisponível — confira o nome na configuração.";
-  if(/429|rate|insufficient|quota/i.test(m))return "limite de uso do OpenRouter atingido.";
+  if(/chat\/completions|BatchAdapter|:batch/i.test(m))return "este modelo é exclusivo para Batch API (:batch) e não funciona em chat. Selecione a versão padrão (sem :batch) em Configurar modelos.";
+  if(/404|model.*not found|no endpoints found|not found/i.test(m))return "modelo indisponível — confira o nome na configuração.";
+  if(/429|rate|insufficient|quota|credits/i.test(m))return "limite de uso ou créditos do OpenRouter atingido.";
   if(/ISO-8859-1|header/i.test(m))return "erro interno no cabeçalho da requisição: "+m.slice(0,110);
   if(/Failed to fetch|NetworkError|Load failed|ERR_NETWORK|ECONNREFUSED|network/i.test(m))return "sem conexão com o OpenRouter.";
-  return m.slice(0,180);
+  return m.slice(0,220);
 }
 
 function mdInline(parent,txt){
@@ -3613,7 +3687,7 @@ async function sendAiMsg(txt){
   aiInp.value="";setTyping(true);aiSend.disabled=true;
   try{
     const r=await aiCall(cfg,[{role:"system",content:aiSys()},...AI_MSGS.slice(-10)]);
-    const out=(r.choices&&r.choices[0]&&r.choices[0].message&&r.choices[0].message.content)||"(resposta vazia)";
+    const out=extractChoiceText(r)||"(resposta vazia)";
     AI_MSGS.push({role:"assistant",content:out});
     pushMsg("assistant",out);
   }catch(e){
@@ -3717,7 +3791,7 @@ function openAiCfg(onSaved){
     try{
       aiModelsCache=await aiFetchModels(keyInp.value.trim());
       const t=aiModelsCache;
-      loadSt.textContent=(t.paid.length+t.free.length+t.promo.length)+" modelos carregados";
+      loadSt.textContent=(t.paid.length+t.free.length+t.promo.length)+" modelos de chat"+(t.skipped?" ("+t.skipped+" :batch ignorados)":"");
       renderTabs();renderList();
     }catch(e){loadSt.textContent="falhou — "+aiErr(e)}
     btnLoad.disabled=false;
@@ -3752,16 +3826,22 @@ function openAiCfg(onSaved){
     }catch(e){setSt("err",aiErr(e))}
   };
   cancel.onclick=()=>done();
+  const prevModels=new Set(cur.models&&cur.models.length?cur.models:(cur.model?[cur.model]:[]));
   ok.onclick=()=>{
-    const key=keyInp.value.trim(),models=[...sel];
+    const key=keyInp.value.trim();
+    const models=[];
+    [...sel].forEach(m=>{const nm=normalizeChatModelId(m);if(nm&&!models.includes(nm))models.push(nm)});
     if(!key){setSt("err","Informe a API key do OpenRouter.");keyInp.focus();return}
     if(!models.length){setSt("err","Selecione ao menos um modelo.");return}
+    const newlyAdded=models.filter(m=>!prevModels.has(m));
+    const preferred=newlyAdded.length?newlyAdded[newlyAdded.length-1]:(models.includes(cur.model)?cur.model:models[0]);
     const model=models.includes(cur.model)?cur.model:models[0];
     aiSaveCfg({key,model,models});
+    if(preferred)aiReviewLastModel=preferred;
     syncAiState();
     if(!AI_MSGS.length){aiMsgs.innerHTML="";showAiIntro()}
     done();
-    if(cb)cb();
+    if(cb)cb(preferred);
   };
   ov.addEventListener("pointerdown",e=>{if(e.target===ov)done()});
   document.addEventListener("keydown",onKey,true);
@@ -3824,8 +3904,12 @@ let aiReviewAbort=null,aiReviewLastMd="",aiReviewLastModel="";
 function getConfiguredAiModels(cfg){
   if(!cfg)return [];
   const raw=[];
-  if(Array.isArray(cfg.models))cfg.models.forEach(m=>{if(m&&m!=="__custom__"&&!raw.includes(m))raw.push(m)});
-  if(cfg.model&&cfg.model!=="__custom__"&&!raw.includes(cfg.model))raw.unshift(cfg.model);
+  if(Array.isArray(cfg.models))cfg.models.forEach(m=>{
+    const nm=normalizeChatModelId(m);
+    if(nm&&nm!=="__custom__"&&!raw.includes(nm))raw.push(nm);
+  });
+  const cm=normalizeChatModelId(cfg.model);
+  if(cm&&cm!=="__custom__"&&!raw.includes(cm))raw.unshift(cm);
   return raw;
 }
 
@@ -3969,27 +4053,38 @@ function mergeFinalVerdictMd(baseMd,verdictMd){
   return b+"\n\n"+v;
 }
 
-async function aiReviewCall(cfg,messages,extSignal,maxTokens){
+async function aiReviewCall(cfg,messages,extSignal,maxTokens,extraOpts){
   const ctrl=new AbortController();
   const onExt=()=>ctrl.abort();
   if(extSignal){
     if(extSignal.aborted)ctrl.abort();
     else extSignal.addEventListener("abort",onExt,{once:true});
   }
-  const to=setTimeout(()=>ctrl.abort(),90000);
-  try{
+  const to=setTimeout(()=>ctrl.abort(),120000);
+  const model=normalizeChatModelId(cfg.model);
+  const send=async(withTemp)=>{
+    const payload={model,messages,max_tokens:maxTokens||4096,...(extraOpts||{})};
+    if(withTemp)payload.temperature=0.25;
     const r=await fetch("https://openrouter.ai/api/v1/chat/completions",{
       method:"POST",
       signal:ctrl.signal,
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+String(cfg.key||"").trim(),"HTTP-Referer":(location.origin&&location.origin!=="null"?location.origin:"http://localhost"),"X-Title":"Audit Monitor - Segundo Parecer"},
-      body:JSON.stringify({model:cfg.model,messages,temperature:0.25,max_tokens:maxTokens||4096})
+      body:JSON.stringify(payload)
     });
     const j=await r.json().catch(()=>({}));
-    if(!r.ok){
-      const detail=(j.error&&j.error.metadata&&j.error.metadata.raw)||(j.error&&j.error.message)||("HTTP "+r.status);
+    return{ok:r.ok,status:r.status,j};
+  };
+  try{
+    const tryTemp=modelSupportsTemp(model);
+    let res=await send(tryTemp);
+    if(!res.ok&&tryTemp&&res.status===400&&/temperature/i.test(String((res.j.error&&res.j.error.message)||""))){
+      res=await send(false);
+    }
+    if(!res.ok){
+      const detail=(res.j.error&&res.j.error.metadata&&res.j.error.metadata.raw)||(res.j.error&&res.j.error.message)||("HTTP "+res.status);
       throw new Error(detail);
     }
-    return j;
+    return res.j;
   }finally{
     clearTimeout(to);
     if(extSignal)extSignal.removeEventListener("abort",onExt);
@@ -4040,12 +4135,18 @@ function highlightFinalVerdictSection(mdBox){
 }
 
 function renderAiReviewResult(f,entry){
+  aiReviewLastModel=entry.model;
   aiReviewLastMd=entry.md;
   airCopy.disabled=false;
   resetCopyBtn(airCopy,"Copiar MD");
   airMeta.innerHTML="";
+  const pill=el("button","air-model-pill air-model-switch");
+  pill.type="button";
+  pill.dataset.tip="Trocar modelo|Clique para escolher outro modelo configurado";
+  pill.append(document.createTextNode(aiModelName(entry.model)));
+  pill.onclick=()=>{hideTip();openAiReviewModelPicker(f)};
   airMeta.append(
-    el("span","air-model-pill",aiModelName(entry.model)),
+    pill,
     el("span",null,entry.cached?"em cache nesta sessão":`${(entry.elapsedMs/1000).toFixed(1)}s`)
   );
   if(entry.verdictCompleted){
@@ -4053,10 +4154,15 @@ function renderAiReviewResult(f,entry){
   }else if(entry.truncated){
     airMeta.append(el("span","air-meta-tag warn","resposta parcial"));
   }
+  const mActs=el("span","air-meta-acts");
+  const swBtn=el("button","air-meta-btn","Trocar modelo");
+  swBtn.type="button";
+  swBtn.onclick=()=>openAiReviewModelPicker(f);
   const reRun=el("button","air-meta-btn","Reanalisar");
   reRun.type="button";
   reRun.onclick=()=>runAiFindingReview(f,entry.model,true);
-  airMeta.append(reRun);
+  mActs.append(swBtn,reRun);
+  airMeta.append(mActs);
   airBody.innerHTML="";
   const mdBox=el("div");
   mdRender(mdBox,entry.md);
@@ -4068,9 +4174,11 @@ function renderAiReviewResult(f,entry){
 async function runAiFindingReview(f,modelId,forceRefresh){
   const cfg=aiCfg();
   if(!cfg||!cfg.key){openAiReviewModelPicker(f);return}
+  const cleanModel=normalizeChatModelId(modelId);
+  if(!cleanModel){openAiReviewModelPicker(f);return}
   if(aiReviewAbort){try{aiReviewAbort.abort()}catch(e){} aiReviewAbort=null}
 
-  aiReviewLastModel=modelId;
+  aiReviewLastModel=cleanModel;
   aiReviewLastMd="";
   airCopy.disabled=true;
   resetCopyBtn(airCopy,"Copiar MD");
@@ -4081,41 +4189,56 @@ async function runAiFindingReview(f,modelId,forceRefresh){
   if(btn)btn.classList.add("active");
   syncDrawerBackdrop();
 
-  const cacheKey=f.id+"::"+modelId;
+  const cacheKey=f.id+"::"+cleanModel;
   if(!forceRefresh&&aiReviewCache.has(cacheKey)){
     renderAiReviewResult(f,{...aiReviewCache.get(cacheKey),cached:true});
     return;
   }
 
   airMeta.innerHTML="";
-  airMeta.append(el("span","air-model-pill",aiModelName(modelId)),el("span",null,"analisando…"));
+  airMeta.append(el("span","air-model-pill",aiModelName(cleanModel)),el("span",null,"analisando…"));
   airBody.innerHTML="";
   const ld=el("div","air-loading");
   const lr=el("div","air-loading-row");
   const dots=el("span","ai-typing");dots.innerHTML="<i></i><i></i><i></i>";
   const ldText=el("span",null,"Gerando segundo parecer da auditoria…");
   lr.append(dots,ldText);
-  ld.append(lr,el("div","air-loading-sub",`Modelo: ${aiModelName(modelId)} (${modelId}). Avaliando diagnóstico, causa raiz, impactos, recomendação, evidências e veredito final.`));
+  ld.append(lr,el("div","air-loading-sub",`Modelo: ${aiModelName(cleanModel)} (${cleanModel}). Avaliando diagnóstico, causa raiz, impactos, recomendação, evidências e veredito final.`));
   airBody.append(ld);
 
   const ac=new AbortController();
   aiReviewAbort=ac;
   const t0=performance.now();
   try{
-    const resp=await aiReviewCall({key:cfg.key,model:modelId},buildAiReviewMessages(f),ac.signal,4096);
+    let resp=await aiReviewCall({key:cfg.key,model:cleanModel},buildAiReviewMessages(f),ac.signal,4096);
     if(aiReviewAbort!==ac)return;
-    const ch=resp.choices&&resp.choices[0];
-    let content=(ch&&ch.message&&ch.message.content)||"(resposta vazia)";
+    let ch=resp.choices&&resp.choices[0];
+    let content=extractChoiceText(resp);
+    if(!content&&ch&&ch.message&&(ch.message.reasoning||ch.message.reasoning_content)){
+      ldText.textContent="Ajustando limite de raciocínio do modelo…";
+      try{
+        resp=await aiReviewCall({key:cfg.key,model:cleanModel},buildAiReviewMessages(f),ac.signal,6144,{reasoning:{effort:"low"}});
+        if(aiReviewAbort!==ac)return;
+        ch=resp.choices&&resp.choices[0];
+        content=extractChoiceText(resp);
+      }catch(_ignore){}
+    }
+    if(!content){
+      const hadReasoning=!!(ch&&ch.message&&(ch.message.reasoning||ch.message.reasoning_content));
+      throw new Error(hadReasoning
+        ?"O modelo consumiu todo o limite em raciocínio interno sem emitir a resposta final. Tente novamente ou escolha outro modelo."
+        :"O modelo retornou resposta vazia. Tente novamente ou escolha outro modelo.");
+    }
     const truncated=ch&&ch.finish_reason==="length";
     let verdictCompleted=false;
 
-    if(content!=="(resposta vazia)"&&!hasFinalVerdictSection(content)){
+    if(!hasFinalVerdictSection(content)){
       ldText.textContent="Complementando Análise do Veredito Final…";
       try{
-        const fResp=await aiReviewCall({key:cfg.key,model:modelId},buildFinalVerdictFollowupMessages(f,content),ac.signal,1200);
+        const fResp=await aiReviewCall({key:cfg.key,model:cleanModel},buildFinalVerdictFollowupMessages(f,content),ac.signal,1200);
         if(aiReviewAbort!==ac)return;
-        const fText=(fResp.choices&&fResp.choices[0]&&fResp.choices[0].message&&fResp.choices[0].message.content)||"";
-        if(fText.trim()){
+        const fText=extractChoiceText(fResp);
+        if(fText){
           content=mergeFinalVerdictMd(content,fText);
           verdictCompleted=true;
         }
@@ -4126,14 +4249,14 @@ async function runAiFindingReview(f,modelId,forceRefresh){
 
     if(aiReviewAbort!==ac)return;
     aiReviewAbort=null;
-    const entry={md:content,model:modelId,elapsedMs:Math.max(100,performance.now()-t0),ts:Date.now(),truncated,verdictCompleted};
+    const entry={md:content,model:cleanModel,elapsedMs:Math.max(100,performance.now()-t0),ts:Date.now(),truncated,verdictCompleted};
     aiReviewCache.set(cacheKey,entry);
     renderAiReviewResult(f,{...entry,cached:false});
   }catch(e){
     if(ac.signal.aborted&&aiReviewAbort!==ac)return;
     aiReviewAbort=null;
     airMeta.innerHTML="";
-    airMeta.append(el("span","air-model-pill",aiModelName(modelId)),el("span",null,"falha na análise"));
+    airMeta.append(el("span","air-model-pill",aiModelName(cleanModel)),el("span",null,"falha na análise"));
     airBody.innerHTML="";
     const box=el("div","air-error");
     box.append(
@@ -4141,16 +4264,16 @@ async function runAiFindingReview(f,modelId,forceRefresh){
       el("div","air-error-m",aiErr(e))
     );
     const acts=el("div","air-error-acts");
-    const retry=el("button",null,"Tentar novamente");retry.type="button";retry.onclick=()=>runAiFindingReview(f,modelId,true);
+    const retry=el("button",null,"Tentar novamente");retry.type="button";retry.onclick=()=>runAiFindingReview(f,cleanModel,true);
     const pick=el("button",null,"Trocar modelo");pick.type="button";pick.onclick=()=>openAiReviewModelPicker(f);
-    const cfgBtn=el("button",null,"Configurar OpenRouter");cfgBtn.type="button";cfgBtn.onclick=()=>openAiCfg(()=>openAiReviewModelPicker(f));
+    const cfgBtn=el("button",null,"Configurar OpenRouter");cfgBtn.type="button";cfgBtn.onclick=()=>openAiCfg(m=>openAiReviewModelPicker(f,m));
     acts.append(retry,pick,cfgBtn);
     box.append(acts);
     airBody.append(box);
   }
 }
 
-function openAiReviewModelPicker(f){
+function openAiReviewModelPicker(f,preferredModel){
   const cfg=aiCfg();
   const models=getConfiguredAiModels(cfg);
   const ov=el("div","ui-dlg-backdrop");
@@ -4163,11 +4286,13 @@ function openAiReviewModelPicker(f){
   box.append(fSum);
 
   const done=()=>{document.removeEventListener("keydown",onKey,true);ov.remove()};
-  let chosen=models.includes(aiReviewLastModel)?aiReviewLastModel:(cfg&&models.includes(cfg.model)?cfg.model:(models[0]||""));
-  const confirmRun=()=>{if(!chosen)return;done();runAiFindingReview(f,chosen,false)};
+  const pref=normalizeChatModelId(preferredModel);
+  const last=normalizeChatModelId(aiReviewLastModel);
+  let chosen=(pref&&models.includes(pref))?pref:(models.includes(last)?last:(cfg&&models.includes(cfg.model)?cfg.model:(models[0]||"")));
+  const confirmRun=(force)=>{if(!chosen)return;done();runAiFindingReview(f,chosen,!!force)};
   const onKey=e=>{
     if(e.key==="Escape"){e.stopImmediatePropagation();done()}
-    else if(e.key==="Enter"&&cfg&&cfg.key&&models.length&&chosen){e.preventDefault();e.stopImmediatePropagation();confirmRun()}
+    else if(e.key==="Enter"&&cfg&&cfg.key&&models.length&&chosen){e.preventDefault();e.stopImmediatePropagation();confirmRun(false)}
   };
 
   if(!cfg||!cfg.key||!models.length){
@@ -4175,7 +4300,7 @@ function openAiReviewModelPicker(f){
     const acts=el("div","ui-dlg-acts");
     const cancel=el("button",null,"Cancelar");cancel.type="button";cancel.onclick=done;
     const goCfg=el("button","ui-dlg-ok","Configurar OpenRouter");goCfg.type="button";
-    goCfg.onclick=()=>{done();openAiCfg(()=>openAiReviewModelPicker(f))};
+    goCfg.onclick=()=>{done();openAiCfg(m=>openAiReviewModelPicker(f,m))};
     acts.append(cancel,goCfg);box.append(acts);
     ov.addEventListener("pointerdown",e=>{if(e.target===ov)done()});
     document.addEventListener("keydown",onKey,true);
@@ -4188,12 +4313,24 @@ function openAiReviewModelPicker(f){
   const list=el("div","air-picker-list");
   list.setAttribute("role","radiogroup");
   const rows=[];
+  const acts=el("div","ui-dlg-acts");
+  const left=el("div","ai-cfg-acts-l");
+  const cfgBtn=el("button",null,"Configurar modelos…");cfgBtn.type="button";
+  cfgBtn.onclick=()=>{done();openAiCfg(m=>openAiReviewModelPicker(f,m))};
+  left.append(cfgBtn);
+  const cancel=el("button",null,"Cancelar");cancel.type="button";cancel.onclick=done;
+  const freshBtn=el("button",null,"Nova análise");freshBtn.type="button";freshBtn.onclick=()=>confirmRun(true);
+  const ok=el("button","ui-dlg-ok","Analisar");ok.type="button";ok.onclick=()=>confirmRun(false);
+
   const syncSel=()=>{
+    const isCached=!!(chosen&&aiReviewCache.has(f.id+"::"+chosen));
     rows.forEach(({id,row})=>{
       const on=id===chosen;
       row.classList.toggle("sel",on);
       row.setAttribute("aria-checked",String(on));
     });
+    ok.textContent=isCached?"Ver em cache":"Analisar";
+    freshBtn.hidden=!isCached;
   };
   models.forEach(id=>{
     const row=el("button","air-model-opt");
@@ -4202,11 +4339,12 @@ function openAiReviewModelPicker(f){
     const info=el("span","air-model-info");
     info.append(el("b",null,aiModelName(id)),el("i",null,id));
     const tags=el("span","air-model-tags");
+    if(!aiReviewDrawer.hidden&&last===id)tags.append(el("span","air-model-tag active","atual"));
     if(cfg.model===id)tags.append(el("span","air-model-tag","padrão"));
     if(aiReviewCache.has(f.id+"::"+id))tags.append(el("span","air-model-tag cached","em cache"));
     row.append(radio,info,tags);
     row.onclick=()=>{chosen=id;syncSel()};
-    row.ondblclick=()=>{chosen=id;confirmRun()};
+    row.ondblclick=()=>{chosen=id;confirmRun(false)};
     rows.push({id,row});
     list.append(row);
   });
@@ -4215,19 +4353,14 @@ function openAiReviewModelPicker(f){
 
   box.append(el("div","ai-cfg-note","Todo o conteúdo visível neste drawer (diagnóstico, causa raiz, impactos, recomendação e evidências) será enviado ao modelo escolhido via OpenRouter somente ao clicar em Analisar."));
 
-  const acts=el("div","ui-dlg-acts");
-  const left=el("div","ai-cfg-acts-l");
-  const cfgBtn=el("button",null,"Configurar modelos…");cfgBtn.type="button";
-  cfgBtn.onclick=()=>{done();openAiCfg(()=>openAiReviewModelPicker(f))};
-  left.append(cfgBtn);
-  const cancel=el("button",null,"Cancelar");cancel.type="button";cancel.onclick=done;
-  const ok=el("button","ui-dlg-ok","Analisar");ok.type="button";ok.onclick=confirmRun;
-  acts.append(left,cancel,ok);
+  acts.append(left,cancel,freshBtn,ok);
   box.append(acts);
 
   ov.addEventListener("pointerdown",e=>{if(e.target===ov)done()});
   document.addEventListener("keydown",onKey,true);
   ov.append(box);document.body.append(ov);
+  const selEntry=rows.find(r=>r.id===chosen);
+  if(selEntry&&selEntry.row)requestAnimationFrame(()=>{try{selEntry.row.scrollIntoView({block:"nearest"})}catch(e){}});
   ok.focus();
 }
 
